@@ -26,9 +26,9 @@ module IncludeOrderTestKit
          If it fails, the server lacks a search parameter that the other groups need.
       3. **Without :iterate** checks the FHIR rule: `_include` and `_revinclude`
          without `:iterate` apply only to the matched resources.
-      4. **Several :iterate parameters** (optional) checks if the server repeats
+      4. **Several :iterate parameters** checks that the server repeats
          `_include:iterate` and `_revinclude:iterate` together until it finds
-         nothing new. FHIR does not require this.
+         nothing new. FHIR does not define this order; this test kit requires it.
 
       ## Inputs
 

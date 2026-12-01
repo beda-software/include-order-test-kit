@@ -106,7 +106,7 @@ RSpec.describe IncludeOrderTestKit::Suite do
       stub_task_search(searchset([group_task], items + service_requests))
       result = run(test, url:)
       expect(result.result).to eq('fail')
-      expect(result.result_message).to include('conforms to FHIR')
+      expect(result.result_message).to include('did not repeat it')
     end
   end
 
@@ -127,9 +127,9 @@ RSpec.describe IncludeOrderTestKit::Suite do
   end
 
   describe 'iterate group' do
-    it 'is optional' do
+    it 'is required' do
       group = suite.groups.find { |g| g.id.end_with?('include_order_iterate') }
-      expect(group).to be_optional
+      expect(group).to be_required
     end
   end
 end

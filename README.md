@@ -36,8 +36,8 @@ The chain is: group Task ← item Task (`partOf`) → ServiceRequest (`focus`) �
 | 2. Control | **C**: `Task?part-of=Task/repro-group&_include=Task:part-of&_include=Task:focus&_revinclude:iterate=Consent:data:ServiceRequest` | 6 resources, with the Consent | yes |
 | 3. Without `:iterate` | **A**: `Task?code=…order-group&_revinclude=Task:part-of&_include=Task:focus&_revinclude:iterate=Consent:data:ServiceRequest` | 3 resources: group Task, 2 item Tasks | yes |
 | | **E**: `Task?code=…order-group&_revinclude=Task:part-of&_include:iterate=Task:focus&_revinclude=Consent:data:ServiceRequest` | 5 resources, no Consent | yes |
-| 4. Several `:iterate` | **B**: `Task?code=…order-group&_revinclude=Task:part-of&_include:iterate=Task:focus&_revinclude:iterate=Consent:data:ServiceRequest` | 6 resources, with the Consent | optional |
-| | **D**: B + `_include:iterate=Consent:patient` | 7 resources, with the Patient | optional |
+| 4. Several `:iterate` | **B**: `Task?code=…order-group&_revinclude=Task:part-of&_include:iterate=Task:focus&_revinclude:iterate=Consent:data:ServiceRequest` | 6 resources, with the Consent | yes |
+| | **D**: B + `_include:iterate=Consent:patient` | 7 resources, with the Patient | yes |
 
 - **Group 2** does not depend on the evaluation order. If it fails, the server
   does not support a search parameter that the other groups need, and the other
@@ -45,20 +45,19 @@ The chain is: group Task ← item Task (`partOf`) → ServiceRequest (`focus`) �
 - **Group 3** checks the FHIR rule: `_include` and `_revinclude` without
   `:iterate` apply only to the matched resources. Query A checks `_include` after
   `_revinclude`. Query E checks `_revinclude` after `_include:iterate`.
-- **Group 4** is optional. FHIR does not define the order in which a server
-  evaluates several `:iterate` parameters, so a failure here conforms to the
-  specification. It shows that a client cannot rely on these queries on that
-  server. A server passes if it repeats all `:iterate` parameters until it finds
-  nothing new.
+- **Group 4** checks that the server repeats all `:iterate` parameters
+  together until it finds nothing new. FHIR does not define the order in which
+  a server evaluates several `:iterate` parameters; this test kit requires it,
+  because otherwise a client cannot get the whole chain in one search.
 
 ## Results
 
 Run with this test kit on 2026-12-01.
 
-| Server | C | A | E | B (optional) | D (optional) |
-| ------ | - | - | - | ------------ | ------------ |
-| HAPI FHIR 8.6.0 (`v8.6.0-1`) | pass (6) | **fail (6)** | pass (5) | fail (5, no Consent) | fail (5) |
-| HAPI FHIR 9.0.0 (`v9.0.0-1`) | pass (6) | pass (3) | pass (5) | fail (5, no Consent) | fail (5) |
+| Server | C | A | E | B | D |
+| ------ | - | - | - | - | - |
+| HAPI FHIR 8.6.0 (`v8.6.0-1`) | pass (6) | **fail (6)** | pass (5) | **fail (5, no Consent)** | **fail (5)** |
+| HAPI FHIR 9.0.0 (`v9.0.0-1`) | pass (6) | pass (3) | pass (5) | **fail (5, no Consent)** | **fail (5)** |
 | Aidbox 2609.5, `BOX_FHIR_SEARCH_INCLUDE_CONFORMANT=true` | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
 
 - HAPI FHIR 8.6.0 applies `_include` to the resources that `_revinclude` added

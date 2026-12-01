@@ -4,13 +4,14 @@ module IncludeOrderTestKit
   class IterateOrderGroup < Inferno::TestGroup
     id :include_order_iterate
     title 'Several :iterate parameters together'
-    optional
     description <<~DESCRIPTION
-      FHIR R4 does not define the order in which a server evaluates several
-      `_include:iterate` and `_revinclude:iterate` parameters, or how many times
-      it repeats them. The tests in this group are **optional**: a failure here
-      does not mean the server breaks the specification. It shows that a client
-      cannot rely on these queries on this server.
+      A server must repeat all `_include:iterate` and `_revinclude:iterate`
+      parameters together until it finds nothing new. Only then can a client get
+      every resource in a chain that switches between include and revinclude,
+      whatever order the parameters are in.
+
+      FHIR R4 does not define this order. This test kit requires it, because
+      without it a client cannot get these resources in one search.
 
       * Query B is the obvious spec-based fix for query A: `_include:iterate=Task:focus`.
       * Query D adds one more step to query B (`_include:iterate=Consent:patient`),
@@ -54,8 +55,7 @@ module IncludeOrderTestKit
 
         assert entries.key?(CONSENT),
                "Missing #{CONSENT}. The server ran `_revinclude:iterate=Consent:data:ServiceRequest` before " \
-               '`_include:iterate=Task:focus` added the ServiceRequests, and did not repeat it. ' \
-               'This conforms to FHIR, but a client cannot get the Consent with this query.'
+               '`_include:iterate=Task:focus` added the ServiceRequests, and did not repeat it.'
       end
     end
 
