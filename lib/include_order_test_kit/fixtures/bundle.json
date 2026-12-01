@@ -1,0 +1,250 @@
+{
+  "resourceType": "Bundle",
+  "type": "transaction",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:a96ecb55-85fe-57bd-a36c-230ca942972c",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "repro-patient",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Synthetic test patient</div>"
+        },
+        "active": true
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Patient/repro-patient"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:460f843d-4247-5e8b-ae97-796ce6862792",
+      "resource": {
+        "resourceType": "Organization",
+        "id": "repro-lab",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Synthetic test laboratory</div>"
+        },
+        "active": true,
+        "name": "Example Laboratory"
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Organization/repro-lab"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:7b6e3b88-0295-505e-a988-b606b2884e61",
+      "resource": {
+        "resourceType": "ServiceRequest",
+        "id": "repro-sr-1",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Test A</div>"
+        },
+        "status": "active",
+        "intent": "order",
+        "code": {
+          "text": "Test A"
+        },
+        "subject": {
+          "reference": "urn:uuid:a96ecb55-85fe-57bd-a36c-230ca942972c"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "ServiceRequest/repro-sr-1"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:b45fab7a-000e-54b2-b588-751982aea80b",
+      "resource": {
+        "resourceType": "ServiceRequest",
+        "id": "repro-sr-2",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Test B</div>"
+        },
+        "status": "active",
+        "intent": "order",
+        "code": {
+          "text": "Test B"
+        },
+        "subject": {
+          "reference": "urn:uuid:a96ecb55-85fe-57bd-a36c-230ca942972c"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "ServiceRequest/repro-sr-2"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:f28d25ba-89ef-598b-854f-392130e61878",
+      "resource": {
+        "resourceType": "Task",
+        "id": "repro-group",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Group task for one order. It has no focus.</div>"
+        },
+        "status": "requested",
+        "intent": "order",
+        "code": {
+          "coding": [
+            {
+              "system": "urn:repro:task-kind",
+              "code": "order-group"
+            }
+          ]
+        },
+        "for": {
+          "reference": "urn:uuid:a96ecb55-85fe-57bd-a36c-230ca942972c"
+        },
+        "owner": {
+          "reference": "urn:uuid:460f843d-4247-5e8b-ae97-796ce6862792"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Task/repro-group"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:c8b75c39-fd71-55dc-98e9-f547df8e3fbe",
+      "resource": {
+        "resourceType": "Task",
+        "id": "repro-item-1",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Item task 1. It is part of repro-group and its focus is repro-sr-1.</div>"
+        },
+        "status": "requested",
+        "intent": "order",
+        "code": {
+          "coding": [
+            {
+              "system": "urn:repro:task-kind",
+              "code": "order-item"
+            }
+          ]
+        },
+        "partOf": [
+          {
+            "reference": "urn:uuid:f28d25ba-89ef-598b-854f-392130e61878"
+          }
+        ],
+        "focus": {
+          "reference": "urn:uuid:7b6e3b88-0295-505e-a988-b606b2884e61"
+        },
+        "for": {
+          "reference": "urn:uuid:a96ecb55-85fe-57bd-a36c-230ca942972c"
+        },
+        "owner": {
+          "reference": "urn:uuid:460f843d-4247-5e8b-ae97-796ce6862792"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Task/repro-item-1"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:c58921f6-4b6d-54e2-8311-02b61f50c27c",
+      "resource": {
+        "resourceType": "Task",
+        "id": "repro-item-2",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Item task 2. It is part of repro-group and its focus is repro-sr-2.</div>"
+        },
+        "status": "requested",
+        "intent": "order",
+        "code": {
+          "coding": [
+            {
+              "system": "urn:repro:task-kind",
+              "code": "order-item"
+            }
+          ]
+        },
+        "partOf": [
+          {
+            "reference": "urn:uuid:f28d25ba-89ef-598b-854f-392130e61878"
+          }
+        ],
+        "focus": {
+          "reference": "urn:uuid:b45fab7a-000e-54b2-b588-751982aea80b"
+        },
+        "for": {
+          "reference": "urn:uuid:a96ecb55-85fe-57bd-a36c-230ca942972c"
+        },
+        "owner": {
+          "reference": "urn:uuid:460f843d-4247-5e8b-ae97-796ce6862792"
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Task/repro-item-2"
+      }
+    },
+    {
+      "fullUrl": "urn:uuid:1dc12247-8d4e-5bee-ae1a-932886af4b44",
+      "resource": {
+        "resourceType": "Consent",
+        "id": "repro-consent",
+        "text": {
+          "status": "generated",
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Patient opts out of sharing the result of repro-sr-1.</div>"
+        },
+        "status": "active",
+        "scope": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/consentscope",
+              "code": "patient-privacy"
+            }
+          ]
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "system": "http://loinc.org",
+                "code": "59284-0"
+              }
+            ]
+          }
+        ],
+        "patient": {
+          "reference": "urn:uuid:a96ecb55-85fe-57bd-a36c-230ca942972c"
+        },
+        "policyRule": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+              "code": "OPTOUT"
+            }
+          ]
+        },
+        "provision": {
+          "type": "deny",
+          "data": [
+            {
+              "meaning": "related",
+              "reference": {
+                "reference": "urn:uuid:7b6e3b88-0295-505e-a988-b606b2884e61"
+              }
+            }
+          ]
+        }
+      },
+      "request": {
+        "method": "PUT",
+        "url": "Consent/repro-consent"
+      }
+    }
+  ]
+}

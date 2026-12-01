@@ -1,0 +1,25 @@
+{
+  "id": "include_order_aidbox",
+  "title": "Aidbox (docker compose)",
+  "test_suite_id": "include_order",
+  "inputs": [
+    {
+      "name": "url",
+      "type": "text",
+      "title": "FHIR Server Base URL",
+      "value": "<%= ENV.fetch('AIDBOX_FHIR_URL', 'http://aidbox:8080/fhir') %>"
+    },
+    {
+      "name": "authorization_header",
+      "type": "text",
+      "title": "Authorization header",
+      "value": "<%= ENV.fetch('AIDBOX_AUTHORIZATION', 'Basic cm9vdDpzZWNyZXQ=') %>"
+    },
+    {
+      "name": "load_test_data",
+      "type": "radio",
+      "title": "Load test data",
+      "value": "true"
+    }
+  ]
+}
