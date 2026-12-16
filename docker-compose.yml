@@ -1,3 +1,9 @@
+# Inferno only. Add the FHIR servers you want to test with -f, for example:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.hapi.yml up -d
+#
+# Server files: docker-compose.hapi.yml, docker-compose.aidbox.yml,
+# docker-compose.wso2.yml, docker-compose.microsoft.yml.
 services:
   # ---------------------------------------------------------------- Inferno
   inferno:
@@ -33,51 +39,3 @@ services:
     extends:
       file: docker-compose.background.yml
       service: redis
-
-  # ------------------------------------------------------- Servers under test
-  # Defined in docker-compose.servers.yml.
-
-  # HAPI FHIR JPA server (R4, in-memory H2 database).
-  #   Inside the compose network: http://hapi:8080/fhir
-  #   From the host:              http://localhost:8090/fhir
-  # Set HAPI_TAG to test another version, for example HAPI_TAG=v8.6.0-1.
-  hapi:
-    extends:
-      file: docker-compose.servers.yml
-      service: hapi
-
-  # Aidbox (R4) with its own PostgreSQL. Basic auth: root:secret.
-  #   Inside the compose network: http://aidbox:8080/fhir
-  #   From the host:              http://localhost:8888/fhir
-  # See README.md for the Aidbox license.
-  aidbox:
-    extends:
-      file: docker-compose.servers.yml
-      service: aidbox
-    depends_on:
-      aidbox_db:
-        condition: service_healthy
-  aidbox_db:
-    extends:
-      file: docker-compose.servers.yml
-      service: aidbox_db
-
-  # WSO2 FHIR Server (R4) with its own PostgreSQL. No authentication.
-  #   Inside the compose network: http://wso2:9090/fhir/r4
-  #   From the host:              http://localhost:9090/fhir/r4
-  # Set WSO2_TAG to test another version.
-  wso2:
-    extends:
-      file: docker-compose.servers.yml
-      service: wso2
-    depends_on:
-      wso2_db:
-        condition: service_healthy
-  wso2_db:
-    extends:
-      file: docker-compose.servers.yml
-      service: wso2_db
-
-volumes:
-  aidbox_db_data: {}
-  wso2_db_data: {}

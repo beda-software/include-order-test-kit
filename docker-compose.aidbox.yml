@@ -1,17 +1,12 @@
-# The FHIR servers under test. docker-compose.yml extends these services, and
-# you can also start them alone, for example when you run Inferno with
-# `bundle exec inferno start`:
+# Aidbox (R4) with its own PostgreSQL. Basic auth: root:secret.
+#   From the host:             http://localhost:8888/fhir
+#   From Inferno (in compose): http://aidbox:8080/fhir
+# Set AIDBOX_TAG to test another version. See README.md for the license.
 #
-#   docker compose -f docker-compose.servers.yml up -d
+# Usage:
+#   docker compose -f docker-compose.aidbox.yml up -d                          # alone
+#   docker compose -f docker-compose.yml -f docker-compose.aidbox.yml up -d    # with Inferno
 services:
-  hapi:
-    image: hapiproject/hapi:${HAPI_TAG:-v9.0.0-1}
-    ports:
-      - "8090:8080"
-    environment:
-      hapi.fhir.fhir_version: R4
-      hapi.fhir.client_id_strategy: ALPHANUMERIC
-
   aidbox_db:
     image: postgres:17
     volumes:
@@ -69,37 +64,5 @@ services:
       retries: 90
       start_period: 30s
 
-  wso2_db:
-    image: postgres:18-alpine
-    volumes:
-      # From PostgreSQL 18 the data lives under /var/lib/postgresql/18/docker,
-      # so mount the parent directory.
-      - wso2_db_data:/var/lib/postgresql
-    environment:
-      POSTGRES_USER: fhir
-      POSTGRES_PASSWORD: fhir
-      POSTGRES_DB: fhirdb
-    healthcheck:
-      test: [CMD-SHELL, pg_isready -U fhir -d fhirdb]
-      interval: 2s
-      timeout: 5s
-      retries: 30
-
-  wso2:
-    image: ghcr.io/wso2/fhir-server:${WSO2_TAG:-v2.3.0}
-    depends_on:
-      wso2_db:
-        condition: service_healthy
-    ports:
-      - "9090:9090"
-    environment:
-      DATABASE_URL: postgres://fhir:fhir@wso2_db:5432/fhirdb?sslmode=disable
-      FHIR_CREATE_TABLES: 'true'
-      SERVER_PORT: '9090'
-      BASE_URL: http://localhost:9090/fhir/r4
-      LOG_LEVEL: info
-    restart: on-failure
-
 volumes:
   aidbox_db_data: {}
-  wso2_db_data: {}

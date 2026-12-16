@@ -8,8 +8,9 @@ It uses only base FHIR R4 resources and search parameters: `Task` `code`,
 `Task` `part-of`, `Task` `focus` and `Consent` `data`. It does not use a
 profile, an extension or an IG.
 
-The Docker Compose file also starts **HAPI FHIR**, **Aidbox** and the
-**WSO2 FHIR Server**, and the test kit has a preset for each.
+The Docker Compose file also starts **HAPI FHIR**, **Aidbox**, the
+**WSO2 FHIR Server** and the **Microsoft FHIR Server**, and the test kit has a
+preset for each.
 
 ## The test data
 
@@ -52,7 +53,8 @@ The chain is: group Task ← item Task (`partOf`) → ServiceRequest (`focus`) �
 
 ## Results
 
-Run with this test kit on 2026-12-01 (HAPI FHIR, Aidbox) and 2026-12-16 (WSO2).
+Run with this test kit on 2026-12-01 (HAPI FHIR, Aidbox) and 2026-12-16 (WSO2,
+Microsoft).
 
 | Server | C | A | E | B | D |
 | ------ | - | - | - | - | - |
@@ -60,6 +62,7 @@ Run with this test kit on 2026-12-01 (HAPI FHIR, Aidbox) and 2026-12-16 (WSO2).
 | HAPI FHIR 9.0.0 (`v9.0.0-1`) | pass (6) | pass (3) | pass (5) | **fail (5, no Consent)** | **fail (5)** |
 | Aidbox 2609.5, `BOX_FHIR_SEARCH_INCLUDE_CONFORMANT=true` | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
 | WSO2 FHIR Server 2.3.0 (`v2.3.0`) | **fail (7, no Consent)** | **fail (5)** | **fail (3)** | **fail (3)** | **fail (3)** |
+| Microsoft FHIR Server 5.3.34 | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
 
 - HAPI FHIR 8.6.0 applies `_include` to the resources that `_revinclude` added
   (query A). HAPI FHIR 9.0.0 follows the FHIR rule.
@@ -80,9 +83,27 @@ Run with this test kit on 2026-12-01 (HAPI FHIR, Aidbox) and 2026-12-16 (WSO2).
 
 ## Run with Docker
 
+`docker-compose.yml` starts only Inferno. Each FHIR server has its own
+compose file, so you start only the servers you want to test:
+
+| Server | Compose file |
+| ------ | ------------ |
+| HAPI FHIR | `docker-compose.hapi.yml` |
+| Aidbox | `docker-compose.aidbox.yml` |
+| WSO2 FHIR Server | `docker-compose.wso2.yml` |
+| Microsoft FHIR Server | `docker-compose.microsoft.yml` |
+
+`setup.sh` and `run.sh` take the server names:
+
 ```sh
-./setup.sh                # pull images, build Inferno, migrate the database
-docker compose up -d      # Inferno, HAPI FHIR, Aidbox, WSO2 FHIR Server
+./setup.sh hapi wso2      # pull images, build Inferno, migrate the database
+./run.sh hapi wso2        # start Inferno, HAPI FHIR and WSO2 FHIR Server
+```
+
+Or call Docker Compose with one `-f` for Inferno and one for each server:
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.hapi.yml -f docker-compose.wso2.yml up -d
 ```
 
 | Service | From the host | From Inferno (inside compose) |
@@ -91,10 +112,15 @@ docker compose up -d      # Inferno, HAPI FHIR, Aidbox, WSO2 FHIR Server
 | HAPI FHIR | http://localhost:8090/fhir | http://hapi:8080/fhir |
 | Aidbox | http://localhost:8888/fhir (`root:secret`) | http://aidbox:8080/fhir |
 | WSO2 FHIR Server | http://localhost:9090/fhir/r4 | http://wso2:9090/fhir/r4 |
+| Microsoft FHIR Server | http://localhost:8091 | http://microsoft:8080 |
 
 Open http://localhost, choose the test suite, then choose the
-**HAPI FHIR (docker compose)**, **Aidbox (docker compose)** or
-**WSO2 FHIR Server (docker compose)** preset and run it.
+**HAPI FHIR (docker compose)**, **Aidbox (docker compose)**,
+**WSO2 FHIR Server (docker compose)** or
+**Microsoft FHIR Server (docker compose)** preset and run it.
+
+The Microsoft FHIR Server preset does not load the test data. Load it first
+with `scripts/load_microsoft_data.rb` (see below).
 
 ### Aidbox license
 
@@ -112,14 +138,25 @@ Aidbox needs a license. Use one of these:
 | `AIDBOX_TAG` | `stable` | `healthsamurai/aidboxone` image tag |
 | `AIDBOX_INCLUDE_CONFORMANT` | `true` | Aidbox `BOX_FHIR_SEARCH_INCLUDE_CONFORMANT` |
 | `WSO2_TAG` | `v2.3.0` | `ghcr.io/wso2/fhir-server` image tag |
+| `MICROSOFT_TAG` | `5.3.34` | `mcr.microsoft.com/healthcareapis/r4-fhir-server` image tag |
+| `MSSQL_TAG` | `2025-latest` | `mcr.microsoft.com/mssql/server` image tag. It must be SQL Server 2025 or later |
 
 ```sh
-HAPI_TAG=v8.6.0-1 docker compose up -d hapi
+HAPI_TAG=v8.6.0-1 docker compose -f docker-compose.hapi.yml up -d
 ```
 
 HAPI uses an in-memory database, so it loses the data when it restarts. The
 suite loads the data again on each run. WSO2 FHIR Server has no
 authentication; it keeps its data in its own PostgreSQL volume.
+
+Microsoft FHIR Server runs with security disabled and keeps its data in a SQL
+Server 2025 volume. Its images are amd64 only, so on Apple silicon they run
+under emulation and the first start takes a few minutes. Load the test data
+with the script before you run the suite:
+
+```sh
+ruby scripts/load_microsoft_data.rb   # default http://localhost:8091
+```
 
 ## Run without Docker for Inferno
 
@@ -129,7 +166,7 @@ source. The presets then use `localhost` URLs from `.env.development`.
 ```sh
 bundle install
 bundle exec inferno services start
-docker compose -f docker-compose.servers.yml up -d
+docker compose -f docker-compose.hapi.yml up -d   # and/or aidbox, wso2, microsoft
 bundle exec inferno migrate
 bundle exec inferno start   # http://localhost:4567
 ```

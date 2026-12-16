@@ -1,0 +1,54 @@
+# Microsoft FHIR Server (R4) with SQL Server 2025. No authentication.
+#   From the host:             http://localhost:8091
+#   From Inferno (in compose): http://microsoft:8080
+# Set MICROSOFT_TAG to test another version. Load the test data with
+# scripts/load_microsoft_data.rb before you run the suite.
+#
+# Usage:
+#   docker compose -f docker-compose.microsoft.yml up -d                          # alone
+#   docker compose -f docker-compose.yml -f docker-compose.microsoft.yml up -d    # with Inferno
+services:
+  # Microsoft FHIR Server needs SQL Server 2025 or later (its schema uses the
+  # native vector type). Both images are amd64 only; on Apple silicon they run
+  # under emulation.
+  microsoft_db:
+    image: mcr.microsoft.com/mssql/server:${MSSQL_TAG:-2025-latest}
+    platform: linux/amd64
+    environment:
+      ACCEPT_EULA: 'Y'
+      # Local test password only.
+      MSSQL_SA_PASSWORD: FhirTest-Passw0rd
+    volumes:
+      - microsoft_db_data:/var/opt/mssql
+    healthcheck:
+      test: [CMD-SHELL, "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P FhirTest-Passw0rd -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 5s
+      timeout: 10s
+      retries: 60
+      start_period: 20s
+
+  microsoft:
+    image: mcr.microsoft.com/healthcareapis/r4-fhir-server:${MICROSOFT_TAG:-5.3.34}
+    platform: linux/amd64
+    depends_on:
+      microsoft_db:
+        condition: service_healthy
+    ports:
+      - "8091:8080"
+    environment:
+      FHIRServer__Security__Enabled: 'false'
+      # The server reads Authority on startup even with security disabled
+      # (SecurityProvider throws on null), but never calls it. Any URL works.
+      FHIRServer__Security__Authentication__Authority: https://localhost
+      DataStore: SqlServer
+      SqlServer__ConnectionString: >-
+        Server=tcp:microsoft_db,1433;Initial Catalog=FHIR;Persist Security Info=False;
+        User ID=sa;Password=FhirTest-Passw0rd;MultipleActiveResultSets=False;
+        Connection Timeout=30;TrustServerCertificate=true;
+      SqlServer__AllowDatabaseCreation: 'true'
+      SqlServer__Initialize: 'true'
+      SqlServer__SchemaOptions__AutomaticUpdatesEnabled: 'true'
+    restart: on-failure
+
+volumes:
+  microsoft_db_data: {}
