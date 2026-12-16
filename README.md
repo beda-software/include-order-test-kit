@@ -9,8 +9,8 @@ It uses only base FHIR R4 resources and search parameters: `Task` `code`,
 profile, an extension or an IG.
 
 The test kit comes with Docker Compose files for **HAPI FHIR**, **Aidbox**,
-the **WSO2 FHIR Server**, the **Microsoft FHIR Server**, **Spark**, **Blaze**
-and **Medplum**, and a preset for each.
+the **WSO2 FHIR Server**, the **Microsoft FHIR Server**, **Spark**, **Blaze**,
+**Medplum** and the **icanbwell FHIR server**, and a preset for each.
 
 ## The test data
 
@@ -57,7 +57,8 @@ The chain is: group Task ← item Task (`partOf`) → ServiceRequest (`focus`) �
 ## Results
 
 Run with this test kit on 2026-12-16. The number in brackets is how many resources the server
-returned. **error** means the server did not return a searchset.
+returned. **error** means the server did not return a searchset. **next page**
+means the searchset had a `next` link, so the suite did not check it.
 
 | Server | C | A | E | B | D |
 | ------ | - | - | - | - | - |
@@ -69,6 +70,7 @@ returned. **error** means the server did not return a searchset.
 | Spark 3.3.0 (`v3.3.0-r4`) | **error: HTTP 500** | **error: HTTP 500** | **error: HTTP 500** | **error: HTTP 500** | **error: HTTP 500** |
 | Blaze 1.14.0 | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
 | Medplum 5.2.20 | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
+| icanbwell FHIR server 6.9.141 | **fail: next page** | **fail: next page** | **fail: next page** | **fail: next page** | **fail: next page** |
 
 - HAPI FHIR 8.6.0 applies `_include` to the resources that `_revinclude` added
   (query A). HAPI FHIR 9.0.0 follows the FHIR rule.
@@ -92,6 +94,11 @@ returned. **error** means the server did not return a searchset.
   for E, B and D: it does not apply `_include:iterate` to the resources that
   `_revinclude` added. Spark also sets no `search.mode`, so the suite could
   not tell the matches from the included resources.
+- The icanbwell FHIR server 6.9.141 does not support `_include` or
+  `_revinclude`: it accepts them and returns only the matches (2 resources for
+  query C, 1 for the others), with no `search.mode`. Its CapabilityStatement
+  lists no `searchInclude` or `searchRevInclude`. It also adds a `next` link to
+  every searchset.
 
 ## Run with Docker
 
@@ -107,6 +114,7 @@ compose file, so you start only the servers you want to test:
 | Spark | `docker-compose.spark.yml` |
 | Blaze | `docker-compose.blaze.yml` |
 | Medplum | `docker-compose.medplum.yml` |
+| icanbwell FHIR server | `docker-compose.icanbwell.yml` |
 
 `setup.sh` and `run.sh` take the server names:
 
@@ -131,12 +139,14 @@ docker compose -f docker-compose.yml -f docker-compose.hapi.yml -f docker-compos
 | Spark | http://localhost:5555/fhir | http://spark/fhir |
 | Blaze | http://localhost:8092/fhir | http://blaze:8080/fhir |
 | Medplum | http://localhost:8103/fhir/R4 (see below) | http://medplum:8103/fhir/R4 |
+| icanbwell FHIR server | http://localhost:3000/4_0_0 (see below) | http://icanbwell:3000/4_0_0 |
 
 Open http://localhost, choose the test suite, then choose the
 **HAPI FHIR (docker compose)**, **Aidbox (docker compose)**,
 **WSO2 FHIR Server (docker compose)**,
 **Microsoft FHIR Server (docker compose)**, **Spark (docker compose)**,
-**Blaze (docker compose)** or **Medplum (docker compose)** preset and run it.
+**Blaze (docker compose)**, **Medplum (docker compose)** or
+**icanbwell FHIR server (docker compose)** preset and run it.
 
 The Microsoft FHIR Server, Spark and Blaze presets do not load the test data.
 Load it first with `scripts/load_microsoft_data.rb` (see below).
@@ -162,6 +172,7 @@ Aidbox needs a license. Use one of these:
 | `SPARK_TAG` | `v3.3.0-r4` | `sparkfhir/spark` and `sparkfhir/mongo` image tag. Use an R4 tag |
 | `BLAZE_TAG` | `1.14.0` | `samply/blaze` image tag |
 | `MEDPLUM_TAG` | `5.2.20` | `medplum/medplum-server` image tag |
+| `ICANBWELL_TAG` | `6.9.141` | `imranq2/node-fhir-server-mongo` image tag (the image the project publishes) |
 
 ```sh
 HAPI_TAG=v8.6.0-1 docker compose -f docker-compose.hapi.yml up -d
@@ -210,6 +221,25 @@ before you start Inferno so that the **Medplum (docker compose)** preset fills
 it in. With Inferno in Docker Compose, add it to `.env.production` or pass it
 to `docker compose`. Medplum keeps its data in a PostgreSQL volume.
 
+### icanbwell FHIR server setup
+
+The compose file starts the server with MongoDB and a Keycloak that issues its
+tokens (http://localhost:8094). Kafka, ClickHouse and Redis, which the upstream
+compose file also starts, are turned off. The server always requires a token,
+has no transaction support and accepts only resources with an owner security
+tag. `scripts/setup_icanbwell.rb` gets a token, loads the test data with the
+server's `$merge` operation and the tags, and prints the `Authorization`
+header:
+
+```sh
+ruby scripts/setup_icanbwell.rb
+```
+
+The token is valid for 24 hours. Enter the header in the Inferno session, or
+set `ICANBWELL_AUTHORIZATION` to it before you start Inferno so that the
+**icanbwell FHIR server (docker compose)** preset fills it in. The preset does
+not load the test data.
+
 ## Run without Docker for Inferno
 
 Start only the background services and the servers, then run Inferno from
@@ -218,7 +248,7 @@ source. The presets then use `localhost` URLs from `.env.development`.
 ```sh
 bundle install
 bundle exec inferno services start
-docker compose -f docker-compose.hapi.yml up -d   # and/or aidbox, wso2, microsoft, spark, blaze, medplum
+docker compose -f docker-compose.hapi.yml up -d   # and/or aidbox, wso2, microsoft, spark, blaze, medplum, icanbwell
 bundle exec inferno migrate
 bundle exec inferno start   # http://localhost:4567
 ```

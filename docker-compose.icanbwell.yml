@@ -1,0 +1,85 @@
+# icanbwell FHIR server (R4) with MongoDB and Keycloak. Kafka, ClickHouse and
+# Redis, which the upstream compose file also starts, are turned off.
+# The server always requires a token, and it accepts only resources with an
+# owner security tag: load the test data and get a token with
+# scripts/setup_icanbwell.rb.
+#   From the host:             http://localhost:3000/4_0_0
+#   From Inferno (in compose): http://icanbwell:3000/4_0_0
+#   Keycloak from the host:    http://localhost:8094
+# Set ICANBWELL_TAG to test another version.
+#
+# Usage:
+#   docker compose -f docker-compose.icanbwell.yml up -d                          # alone
+#   docker compose -f docker-compose.yml -f docker-compose.icanbwell.yml up -d    # with Inferno
+services:
+  icanbwell_db:
+    image: mongo:8.0
+    volumes:
+      - icanbwell_db_data:/data/db
+    healthcheck:
+      test: [CMD, mongosh, --quiet, --eval, "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  icanbwell_keycloak:
+    image: quay.io/keycloak/keycloak:26.5.4
+    command: [start-dev, --import-realm, --http-port=8094]
+    ports:
+      - "8094:8094"
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      # Same token issuer whether the token is requested from the host or from
+      # another container.
+      KC_HOSTNAME: http://localhost:8094
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: 'true'
+      KC_HEALTH_ENABLED: 'true'
+    volumes:
+      - ./config/keycloak/icanbwell-realm.json:/opt/keycloak/data/import/fhir-realm.json:ro
+
+  icanbwell:
+    image: imranq2/node-fhir-server-mongo:${ICANBWELL_TAG:-6.9.141}
+    # The image's default command only keeps the container alive.
+    command: [sh, k8s-start.sh]
+    depends_on:
+      icanbwell_db:
+        condition: service_healthy
+      icanbwell_keycloak:
+        condition: service_started
+    ports:
+      - "3000:3000"
+    environment:
+      SERVER_PORT: 3000
+      HOST_SERVER: http://localhost:3000
+      ENVIRONMENT: local
+      NODE_ENV: production
+      LOGLEVEL: INFO
+      MONGO_URL: mongodb://icanbwell_db:27017
+      MONGO_DB_NAME: fhir
+      AUDIT_EVENT_MONGO_URL: mongodb://icanbwell_db:27017
+      AUDIT_EVENT_MONGO_DB_NAME: audit-events
+      RESOURCE_HISTORY_MONGO_URL: mongodb://icanbwell_db:27017
+      RESOURCE_HISTORY_MONGO_DB_NAME: resource-history
+      ACCESS_LOGS_CLUSTER_MONGO_URL: mongodb://icanbwell_db:27017
+      ACCESS_LOGS_MONGO_DB_NAME: access-logs
+      CREATE_INDEX_ON_COLLECTION_CREATION: 1
+      AUTH_JWKS_URL: http://icanbwell_keycloak:8094/realms/fhir/protocol/openid-connect/certs
+      AUTH_CONFIGURATION_URI: http://icanbwell_keycloak:8094/realms/fhir/.well-known/openid-configuration
+      AUTH_CUSTOM_USERNAME: username
+      RETURN_BUNDLE: '1'
+      STREAM_RESPONSE: '0'
+      ENABLE_GRAPHQL: '0'
+      ENABLE_EVENTS_KAFKA: '0'
+      ENABLE_EVENTS_KAFKA_V2: '0'
+      ENABLE_KAFKA_HEALTHCHECK: '0'
+      ENABLE_CLICKHOUSE: '0'
+      ENABLE_ACCESS_AUDIT_EVENT: '0'
+      ENABLE_ACCESS_LOGS_CLICKHOUSE: '0'
+      ENABLE_ACCESS_LOGS_MONGODB: '0'
+      ENABLE_REDIS: '0'
+      ENABLE_BULK_EXPORT: '0'
+    restart: on-failure
+
+volumes:
+  icanbwell_db_data: {}
