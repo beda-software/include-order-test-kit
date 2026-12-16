@@ -18,9 +18,9 @@ module IncludeOrderTestKit
         so the server must switch between include and revinclude 4 times.
 
       A server that repeats all `:iterate` parameters until it finds nothing new
-      passes both. HAPI FHIR / Smile CDR runs `_revinclude:iterate` before
-      `_include:iterate`, one time each, so the Consent search runs before the
-      ServiceRequests arrive.
+      passes both. A server that runs `_revinclude:iterate` before
+      `_include:iterate`, one time each, fails both: the Consent search runs
+      before the ServiceRequests arrive.
     DESCRIPTION
 
     test do

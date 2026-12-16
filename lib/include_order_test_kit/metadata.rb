@@ -11,9 +11,6 @@ module IncludeOrderTestKit
 
       <!-- break -->
 
-      The test kit comes with a Docker Compose file that also starts HAPI FHIR
-      and Aidbox, and a preset for each.
-
       FHIR R4 says `_include` and `_revinclude` without `:iterate` apply only to
       the matched resources. It does not say in which order a server evaluates
       several `:iterate` parameters. Servers differ on both points, so a query

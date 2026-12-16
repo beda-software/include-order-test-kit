@@ -14,10 +14,6 @@ module IncludeOrderTestKit
 
       * Query A: `_include` must not start from resources that `_revinclude` added.
       * Query E: `_revinclude` must not start from resources that `_include:iterate` added.
-
-      Smile CDR 2025.11 / HAPI FHIR 8.6.0 applied `_include` to the resources
-      that `_revinclude` added (6 resources for query A). Smile CDR 2026.05.R01 /
-      HAPI FHIR 8.10.0 follow the rule (3 resources).
     DESCRIPTION
 
     test do
@@ -55,8 +51,7 @@ module IncludeOrderTestKit
         extra = unexpected(entries, [GROUP_TASK] + ITEM_TASKS)
         assert extra.empty?,
                "Returned #{extra.join(', ')}. The server applied `_include=Task:focus` (no `:iterate`) " \
-               'to the item Tasks that `_revinclude` added. FHIR applies it only to the matched group Task. ' \
-               'This is the Smile CDR 2025.11 / HAPI FHIR 8.6.0 behaviour.'
+               'to the item Tasks that `_revinclude` added. FHIR applies it only to the matched group Task.'
       end
     end
 

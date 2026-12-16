@@ -33,12 +33,8 @@ module IncludeOrderTestKit
       ## Inputs
 
       * **FHIR Server Base URL**
-      * **Authorization header** (optional), for example `Basic cm9vdDpzZWNyZXQ=`
-        for Aidbox `root:secret`, or `Bearer <token>`.
-
-      Use the *HAPI FHIR*, *Aidbox*, *WSO2 FHIR Server* or
-      *Microsoft FHIR Server* preset to test the servers that come with this
-      test kit's `docker-compose.yml`.
+      * **Authorization header** (optional), for example `Basic <credentials>`
+        or `Bearer <token>`.
     DESCRIPTION
 
     input :url,
@@ -47,7 +43,7 @@ module IncludeOrderTestKit
     input :authorization_header,
           title: 'Authorization header',
           description: 'Sent as the `Authorization` header on every request. ' \
-                       'Example: `Basic cm9vdDpzZWNyZXQ=` (root:secret).',
+                       'Example: `Basic <credentials>` or `Bearer <token>`.',
           optional: true
 
     fhir_client do

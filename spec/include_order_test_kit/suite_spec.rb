@@ -73,7 +73,7 @@ RSpec.describe IncludeOrderTestKit::Suite do
       stub_task_search(searchset([group_task], items + service_requests + [consent]))
       result = run(test, url:)
       expect(result.result).to eq('fail')
-      expect(result.result_message).to include('HAPI FHIR 8.6.0')
+      expect(result.result_message).to include('to the item Tasks that `_revinclude` added')
     end
   end
 
