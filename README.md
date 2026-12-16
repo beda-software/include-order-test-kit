@@ -72,17 +72,17 @@ keeps its earlier results.
 
 | Server | C | A | E | B | D |
 | ------ | - | - | - | - | - |
-| HAPI FHIR 8.6.0 (`v8.6.0-1`) | pass (6) | **fail (6)** | pass (5) | **fail (5, no Consent)** | **fail (5)** |
-| HAPI FHIR 9.0.0 (`v9.0.0-1`) | pass (6) | pass (3) | pass (5) | **fail (5, no Consent)** | **fail (5)** |
-| Aidbox 2610.6, `BOX_FHIR_SEARCH_INCLUDE_CONFORMANT=true` | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
-| WSO2 FHIR Server 2.3.0 (`v2.3.0`) | **fail (7, no Consent)** | **fail (5)** | **fail (3)** | **fail (3)** | **fail (3)** |
-| Microsoft FHIR Server 5.3.34 | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
-| Spark 3.3.0 (`v3.3.0-r4`) | **error: HTTP 500** | **error: HTTP 500** | **error: HTTP 500** | **error: HTTP 500** | **error: HTTP 500** |
-| Blaze 1.14.0 | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
-| Medplum 5.2.20 | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
-| icanbwell FHIR server 6.9.141 | **fail: next page** | **fail: next page** | **fail: next page** | **fail: next page** | **fail: next page** |
-| Helios FHIR Server 0.2.13 | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
-| LinuxForHealth FHIR Server 5.1.1 | pass (6) | pass (3) | **error: HTTP 400** | **error: HTTP 400** | **error: HTTP 400** |
+| [HAPI FHIR 8.6.0](https://github.com/beda-software/include-order-test-kit/actions/runs/49748312898/job/153253244263) (`v8.6.0-1`) | pass (6) | **fail (6, extra ServiceRequest, Consent)** | pass (5) | **fail (5, no Consent)** | **fail (5, no Consent, Patient)** |
+| [HAPI FHIR 9.0.0](https://github.com/beda-software/include-order-test-kit/actions/runs/49748312898/job/153253244208) (`v9.0.0-1`) | pass (6) | pass (3) | pass (5) | **fail (5, no Consent)** | **fail (5, no Consent, Patient)** |
+| [Aidbox](https://github.com/beda-software/include-order-test-kit/actions/runs/49748312898/job/153253243649) 2610.6, `BOX_FHIR_SEARCH_INCLUDE_CONFORMANT=true` | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
+| [WSO2 FHIR Server](https://github.com/beda-software/include-order-test-kit/actions/runs/49748312898/job/153253244070) 2.3.0 (`v2.3.0`) | **fail (7, no Consent)** | **fail (5, extra Organization, Patient)** | **fail (3, no ServiceRequest)** | **fail (3, no ServiceRequest)** | **fail (3, no ServiceRequest, Consent, Patient)** |
+| [Microsoft FHIR Server](https://github.com/beda-software/include-order-test-kit/actions/runs/49748312898/job/153253244189) 5.3.34 | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
+| [Spark](https://github.com/beda-software/include-order-test-kit/actions/runs/49748312898/job/153253244128) 3.3.0 (`v3.3.0-r4`) | **error: HTTP 500** | **error: HTTP 500** | **error: HTTP 500** | **error: HTTP 500** | **error: HTTP 500** |
+| [Blaze](https://github.com/beda-software/include-order-test-kit/actions/runs/49748312898/job/153253244116) 1.14.0 | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
+| [Medplum](https://github.com/beda-software/include-order-test-kit/actions/runs/49748312898/job/153253244232) 5.2.20 | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
+| [icanbwell FHIR server](https://github.com/beda-software/include-order-test-kit/actions/runs/49748312898/job/153253244248) 6.9.141 | **fail: next page** | **fail: next page** | **fail: next page** | **fail: next page** | **fail: next page** |
+| [Helios FHIR Server](https://github.com/beda-software/include-order-test-kit/actions/runs/49748312898/job/153253244060) 0.2.13 | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
+| [LinuxForHealth FHIR Server](https://github.com/beda-software/include-order-test-kit/actions/runs/49748312898/job/153253244177) 5.1.1 | pass (6) | pass (3) | **error: HTTP 400** | **error: HTTP 400** | **error: HTTP 400** |
 
 - HAPI FHIR 8.6.0 applies `_include` to the resources that `_revinclude` added
   (query A). HAPI FHIR 9.0.0 follows the FHIR rule.
