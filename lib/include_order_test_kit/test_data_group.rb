@@ -1,3 +1,5 @@
+require_relative 'search_helpers'
+
 module IncludeOrderTestKit
   class TestDataGroup < Inferno::TestGroup
     id :include_order_test_data
@@ -7,15 +9,18 @@ module IncludeOrderTestKit
 
       The data is a transaction Bundle of base FHIR R4 resources. Each entry uses
       `PUT` with a fixed id, so the Bundle can be loaded again without duplicates.
+      The ids are UUIDs, because some servers accept no other ids.
 
-      | Resource | id | Notes |
-      | -------- | -- | ----- |
-      | Patient | `repro-patient` | Synthetic |
-      | Organization | `repro-lab` | Synthetic |
-      | ServiceRequest | `repro-sr-1`, `repro-sr-2` | One order with two tests |
-      | Task | `repro-group` | `code` = `urn:repro:task-kind#order-group`. It has **no `focus`** |
-      | Task | `repro-item-1`, `repro-item-2` | `code` = `urn:repro:task-kind#order-item`. `partOf` = `repro-group`. `focus` = `repro-sr-1` / `repro-sr-2` |
-      | Consent | `repro-consent` | `provision.data.reference` = `ServiceRequest/repro-sr-1` |
+      | Resource | Name | id | Notes |
+      | -------- | ---- | -- | ----- |
+      | Patient | Patient | `a96ecb55-85fe-57bd-a36c-230ca942972c` | Synthetic |
+      | Organization | Organization | `460f843d-4247-5e8b-ae97-796ce6862792` | Synthetic |
+      | ServiceRequest | ServiceRequest 1 | `7b6e3b88-0295-505e-a988-b606b2884e61` | One order with two tests |
+      | ServiceRequest | ServiceRequest 2 | `b45fab7a-000e-54b2-b588-751982aea80b` | |
+      | Task | group Task | `f28d25ba-89ef-598b-854f-392130e61878` | `code` = `urn:repro:task-kind#order-group`. It has **no `focus`** |
+      | Task | item Task 1 | `c8b75c39-fd71-55dc-98e9-f547df8e3fbe` | `code` = `urn:repro:task-kind#order-item`. `partOf` = group Task. `focus` = ServiceRequest 1 |
+      | Task | item Task 2 | `c58921f6-4b6d-54e2-8311-02b61f50c27c` | `code` = `urn:repro:task-kind#order-item`. `partOf` = group Task. `focus` = ServiceRequest 2 |
+      | Consent | Consent | `1dc12247-8d4e-5bee-ae1a-932886af4b44` | `provision.data` = ServiceRequest 1 |
 
       The chain is: group Task ← item Task (`partOf`) → ServiceRequest (`focus`) ← Consent (`provision.data`).
 
@@ -25,16 +30,7 @@ module IncludeOrderTestKit
 
     BUNDLE_PATH = File.join(__dir__, 'fixtures', 'bundle.json')
 
-    RESOURCES = [
-      'Patient/repro-patient',
-      'Organization/repro-lab',
-      'ServiceRequest/repro-sr-1',
-      'ServiceRequest/repro-sr-2',
-      'Task/repro-group',
-      'Task/repro-item-1',
-      'Task/repro-item-2',
-      'Consent/repro-consent'
-    ].freeze
+    RESOURCES = LABELS.keys.freeze
 
     test do
       id :include_order_load_data
@@ -86,7 +82,7 @@ module IncludeOrderTestKit
           false
         end
 
-        assert missing.empty?, "These test resources could not be read: #{missing.join(', ')}"
+        assert missing.empty?, "These test resources could not be read: #{IncludeOrderTestKit.describe_all(missing)}"
       end
     end
   end

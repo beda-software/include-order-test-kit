@@ -6,7 +6,7 @@
       "fullUrl": "urn:uuid:a96ecb55-85fe-57bd-a36c-230ca942972c",
       "resource": {
         "resourceType": "Patient",
-        "id": "repro-patient",
+        "id": "a96ecb55-85fe-57bd-a36c-230ca942972c",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Synthetic test patient</div>"
@@ -15,14 +15,14 @@
       },
       "request": {
         "method": "PUT",
-        "url": "Patient/repro-patient"
+        "url": "Patient/a96ecb55-85fe-57bd-a36c-230ca942972c"
       }
     },
     {
       "fullUrl": "urn:uuid:460f843d-4247-5e8b-ae97-796ce6862792",
       "resource": {
         "resourceType": "Organization",
-        "id": "repro-lab",
+        "id": "460f843d-4247-5e8b-ae97-796ce6862792",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Synthetic test laboratory</div>"
@@ -32,14 +32,14 @@
       },
       "request": {
         "method": "PUT",
-        "url": "Organization/repro-lab"
+        "url": "Organization/460f843d-4247-5e8b-ae97-796ce6862792"
       }
     },
     {
       "fullUrl": "urn:uuid:7b6e3b88-0295-505e-a988-b606b2884e61",
       "resource": {
         "resourceType": "ServiceRequest",
-        "id": "repro-sr-1",
+        "id": "7b6e3b88-0295-505e-a988-b606b2884e61",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Test A</div>"
@@ -55,14 +55,14 @@
       },
       "request": {
         "method": "PUT",
-        "url": "ServiceRequest/repro-sr-1"
+        "url": "ServiceRequest/7b6e3b88-0295-505e-a988-b606b2884e61"
       }
     },
     {
       "fullUrl": "urn:uuid:b45fab7a-000e-54b2-b588-751982aea80b",
       "resource": {
         "resourceType": "ServiceRequest",
-        "id": "repro-sr-2",
+        "id": "b45fab7a-000e-54b2-b588-751982aea80b",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Test B</div>"
@@ -78,14 +78,14 @@
       },
       "request": {
         "method": "PUT",
-        "url": "ServiceRequest/repro-sr-2"
+        "url": "ServiceRequest/b45fab7a-000e-54b2-b588-751982aea80b"
       }
     },
     {
       "fullUrl": "urn:uuid:f28d25ba-89ef-598b-854f-392130e61878",
       "resource": {
         "resourceType": "Task",
-        "id": "repro-group",
+        "id": "f28d25ba-89ef-598b-854f-392130e61878",
         "text": {
           "status": "generated",
           "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Group task for one order. It has no focus.</div>"
@@ -109,17 +109,17 @@
       },
       "request": {
         "method": "PUT",
-        "url": "Task/repro-group"
+        "url": "Task/f28d25ba-89ef-598b-854f-392130e61878"
       }
     },
     {
       "fullUrl": "urn:uuid:c8b75c39-fd71-55dc-98e9-f547df8e3fbe",
       "resource": {
         "resourceType": "Task",
-        "id": "repro-item-1",
+        "id": "c8b75c39-fd71-55dc-98e9-f547df8e3fbe",
         "text": {
           "status": "generated",
-          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Item task 1. It is part of repro-group and its focus is repro-sr-1.</div>"
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Item task 1. It is part of the group task and its focus is service request 1.</div>"
         },
         "status": "requested",
         "intent": "order",
@@ -148,17 +148,17 @@
       },
       "request": {
         "method": "PUT",
-        "url": "Task/repro-item-1"
+        "url": "Task/c8b75c39-fd71-55dc-98e9-f547df8e3fbe"
       }
     },
     {
       "fullUrl": "urn:uuid:c58921f6-4b6d-54e2-8311-02b61f50c27c",
       "resource": {
         "resourceType": "Task",
-        "id": "repro-item-2",
+        "id": "c58921f6-4b6d-54e2-8311-02b61f50c27c",
         "text": {
           "status": "generated",
-          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Item task 2. It is part of repro-group and its focus is repro-sr-2.</div>"
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Item task 2. It is part of the group task and its focus is service request 2.</div>"
         },
         "status": "requested",
         "intent": "order",
@@ -187,17 +187,17 @@
       },
       "request": {
         "method": "PUT",
-        "url": "Task/repro-item-2"
+        "url": "Task/c58921f6-4b6d-54e2-8311-02b61f50c27c"
       }
     },
     {
       "fullUrl": "urn:uuid:1dc12247-8d4e-5bee-ae1a-932886af4b44",
       "resource": {
         "resourceType": "Consent",
-        "id": "repro-consent",
+        "id": "1dc12247-8d4e-5bee-ae1a-932886af4b44",
         "text": {
           "status": "generated",
-          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Patient opts out of sharing the result of repro-sr-1.</div>"
+          "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Patient opts out of sharing the result of service request 1.</div>"
         },
         "status": "active",
         "scope": {
@@ -243,7 +243,7 @@
       },
       "request": {
         "method": "PUT",
-        "url": "Consent/repro-consent"
+        "url": "Consent/1dc12247-8d4e-5bee-ae1a-932886af4b44"
       }
     }
   ]

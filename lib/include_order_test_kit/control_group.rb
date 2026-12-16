@@ -7,7 +7,7 @@ module IncludeOrderTestKit
     description <<~DESCRIPTION
       Query C from the reproduction. It matches the item Tasks directly:
 
-          GET [base]/Task?part-of=Task/repro-group&_include=Task:part-of&_include=Task:focus&_revinclude:iterate=Consent:data:ServiceRequest
+          GET [base]/Task?part-of=Task/f28d25ba-89ef-598b-854f-392130e61878&_include=Task:part-of&_include=Task:focus&_revinclude:iterate=Consent:data:ServiceRequest
 
       The group Task and the ServiceRequests come from matched resources, so this
       query does not depend on the evaluation order. Every server that supports
@@ -30,7 +30,7 @@ module IncludeOrderTestKit
       run do
         entries = search_tasks(
           {
-            'part-of' => 'Task/repro-group',
+            'part-of' => GROUP_TASK,
             '_include' => ['Task:part-of', 'Task:focus'],
             '_revinclude:iterate' => 'Consent:data:ServiceRequest'
           }
@@ -42,7 +42,7 @@ module IncludeOrderTestKit
         expected = ITEM_TASKS + [GROUP_TASK] + SERVICE_REQUESTS + [CONSENT]
         gaps = missing(entries, expected)
         assert gaps.empty?,
-               "Missing #{gaps.join(', ')}. The server does not support one of `Task` `part-of`, " \
+               "Missing #{describe_keys(gaps)}. The server does not support one of `Task` `part-of`, " \
                '`Task` `focus`, `Consent` `data` or `_revinclude:iterate`.'
       end
     end

@@ -1,11 +1,37 @@
 module IncludeOrderTestKit
-  GROUP_TASK = 'Task/repro-group'.freeze
-  ITEM_TASKS = ['Task/repro-item-1', 'Task/repro-item-2'].freeze
-  SERVICE_REQUESTS = ['ServiceRequest/repro-sr-1', 'ServiceRequest/repro-sr-2'].freeze
-  CONSENT = 'Consent/repro-consent'.freeze
-  PATIENT = 'Patient/repro-patient'.freeze
+  # The test data uses UUIDs as ids, because some servers accept no other ids.
+  PATIENT = 'Patient/a96ecb55-85fe-57bd-a36c-230ca942972c'.freeze
+  ORGANIZATION = 'Organization/460f843d-4247-5e8b-ae97-796ce6862792'.freeze
+  SERVICE_REQUESTS = ['ServiceRequest/7b6e3b88-0295-505e-a988-b606b2884e61',
+                      'ServiceRequest/b45fab7a-000e-54b2-b588-751982aea80b'].freeze
+  GROUP_TASK = 'Task/f28d25ba-89ef-598b-854f-392130e61878'.freeze
+  ITEM_TASKS = ['Task/c8b75c39-fd71-55dc-98e9-f547df8e3fbe',
+                'Task/c58921f6-4b6d-54e2-8311-02b61f50c27c'].freeze
+  CONSENT = 'Consent/1dc12247-8d4e-5bee-ae1a-932886af4b44'.freeze
+
+  # Names for the test resources in messages, because the ids say nothing.
+  LABELS = {
+    PATIENT => 'Patient',
+    ORGANIZATION => 'Organization',
+    SERVICE_REQUESTS[0] => 'ServiceRequest 1',
+    SERVICE_REQUESTS[1] => 'ServiceRequest 2',
+    GROUP_TASK => 'group Task',
+    ITEM_TASKS[0] => 'item Task 1',
+    ITEM_TASKS[1] => 'item Task 2',
+    CONSENT => 'Consent'
+  }.freeze
 
   GROUP_CODE = 'urn:repro:task-kind|order-group'.freeze
+
+  # `Task/f28d...` (group Task)
+  def self.describe(key)
+    label = LABELS[key]
+    label ? "`#{key}` (#{label})" : "`#{key}`"
+  end
+
+  def self.describe_all(keys)
+    keys.map { |key| describe(key) }.join(', ')
+  end
 
   # Shared helpers to run a search and compare what came back with an expected
   # set of resources.
@@ -43,7 +69,8 @@ module IncludeOrderTestKit
     def describe_entries(entries)
       return '(no entries)' if entries.empty?
 
-      entries.sort.map { |key, mode| "`#{key}` (#{mode || 'no mode'})" }.join(', ')
+      entries.sort_by { |key, _| LABELS.keys.index(key) || LABELS.size }
+        .map { |key, mode| "#{IncludeOrderTestKit.describe(key)}: #{mode || 'no mode'}" }.join(', ')
     end
 
     def info_entries(entries)
@@ -53,8 +80,12 @@ module IncludeOrderTestKit
     def assert_matches(entries, expected_matches)
       actual = entries.select { |_, mode| mode == 'match' }.keys.sort
       assert actual == expected_matches.sort,
-             "Expected the matches to be #{expected_matches.sort.join(', ')}, " \
-             "got #{actual.empty? ? 'none' : actual.join(', ')}."
+             "Expected the matches to be #{describe_keys(expected_matches)}, " \
+             "got #{actual.empty? ? 'none' : describe_keys(actual)}."
+    end
+
+    def describe_keys(keys)
+      IncludeOrderTestKit.describe_all(keys)
     end
 
     def missing(entries, expected)

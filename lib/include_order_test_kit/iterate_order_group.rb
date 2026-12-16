@@ -50,12 +50,13 @@ module IncludeOrderTestKit
 
         gaps = missing(entries, ITEM_TASKS + SERVICE_REQUESTS)
         assert gaps.empty?,
-               "Missing #{gaps.join(', ')}. The server did not apply `_include:iterate=Task:focus` " \
+               "Missing #{describe_keys(gaps)}. The server did not apply `_include:iterate=Task:focus` " \
                'to the item Tasks that `_revinclude` added.'
 
         assert entries.key?(CONSENT),
-               "Missing #{CONSENT}. The server ran `_revinclude:iterate=Consent:data:ServiceRequest` before " \
-               '`_include:iterate=Task:focus` added the ServiceRequests, and did not repeat it.'
+               "Missing #{describe_keys([CONSENT])}. The server ran " \
+               '`_revinclude:iterate=Consent:data:ServiceRequest` before `_include:iterate=Task:focus` ' \
+               'added the ServiceRequests, and did not repeat it.'
       end
     end
 
@@ -89,7 +90,7 @@ module IncludeOrderTestKit
         expected = [GROUP_TASK] + ITEM_TASKS + SERVICE_REQUESTS + [CONSENT, PATIENT]
         gaps = missing(entries, expected)
         assert gaps.empty?,
-               "Missing #{gaps.join(', ')}. The server did not repeat the `:iterate` parameters " \
+               "Missing #{describe_keys(gaps)}. The server did not repeat the `:iterate` parameters " \
                'until it found nothing new.'
       end
     end

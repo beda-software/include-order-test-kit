@@ -46,11 +46,11 @@ module IncludeOrderTestKit
         assert_matches(entries, [GROUP_TASK])
 
         gaps = missing(entries, ITEM_TASKS)
-        assert gaps.empty?, "Missing #{gaps.join(', ')}. `_revinclude=Task:part-of` did not work."
+        assert gaps.empty?, "Missing #{describe_keys(gaps)}. `_revinclude=Task:part-of` did not work."
 
         extra = unexpected(entries, [GROUP_TASK] + ITEM_TASKS)
         assert extra.empty?,
-               "Returned #{extra.join(', ')}. The server applied `_include=Task:focus` (no `:iterate`) " \
+               "Returned #{describe_keys(extra)}. The server applied `_include=Task:focus` (no `:iterate`) " \
                'to the item Tasks that `_revinclude` added. FHIR applies it only to the matched group Task.'
       end
     end
@@ -85,12 +85,12 @@ module IncludeOrderTestKit
 
         gaps = missing(entries, ITEM_TASKS + SERVICE_REQUESTS)
         assert gaps.empty?,
-               "Missing #{gaps.join(', ')}. The server did not apply `_include:iterate=Task:focus` " \
+               "Missing #{describe_keys(gaps)}. The server did not apply `_include:iterate=Task:focus` " \
                'to the item Tasks that `_revinclude` added.'
 
         extra = unexpected(entries, [GROUP_TASK] + ITEM_TASKS + SERVICE_REQUESTS)
         assert extra.empty?,
-               "Returned #{extra.join(', ')}. The server applied `_revinclude=Consent:data:ServiceRequest` " \
+               "Returned #{describe_keys(extra)}. The server applied `_revinclude=Consent:data:ServiceRequest` " \
                '(no `:iterate`) to ServiceRequests that `_include:iterate` added. ' \
                'FHIR applies it only to the matched group Task.'
       end

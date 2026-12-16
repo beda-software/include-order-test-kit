@@ -2,11 +2,11 @@ RSpec.describe IncludeOrderTestKit::Suite do
   let(:suite_id) { 'include_order' }
   let(:url) { 'http://example.com/fhir' }
 
-  let(:group_task) { 'Task/repro-group' }
-  let(:items) { ['Task/repro-item-1', 'Task/repro-item-2'] }
-  let(:service_requests) { ['ServiceRequest/repro-sr-1', 'ServiceRequest/repro-sr-2'] }
-  let(:consent) { 'Consent/repro-consent' }
-  let(:patient) { 'Patient/repro-patient' }
+  let(:group_task) { IncludeOrderTestKit::GROUP_TASK }
+  let(:items) { IncludeOrderTestKit::ITEM_TASKS }
+  let(:service_requests) { IncludeOrderTestKit::SERVICE_REQUESTS }
+  let(:consent) { IncludeOrderTestKit::CONSENT }
+  let(:patient) { IncludeOrderTestKit::PATIENT }
 
   def searchset(matches, includes)
     entries = matches.map { |key| entry(key, 'match') } + includes.map { |key| entry(key, 'include') }

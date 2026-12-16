@@ -2,7 +2,7 @@
 # Loads the test data into Microsoft FHIR Server.
 #
 # The script rewrites every `urn:uuid:...` reference in the fixture Bundle to
-# the entry's `request.url` (for example `Task/repro-group`), then POSTs the
+# the entry's `request.url` (for example `Task/f28d25ba-89ef-598b-854f-392130e61878`), then POSTs the
 # transaction to the server. Run the suite afterwards with the
 # "Microsoft FHIR Server (docker compose)" preset, which does not load the data.
 #

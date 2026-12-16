@@ -16,16 +16,19 @@ the **WSO2 FHIR Server**, the **Microsoft FHIR Server**, **Spark** and
 
 `lib/include_order_test_kit/fixtures/bundle.json` is a transaction Bundle.
 Each entry uses `PUT` with a fixed id, so the suite can load it again without
-duplicates.
+duplicates. The ids are UUIDs, because some servers accept no other ids. The
+suite's messages show each id with the name below.
 
-| Resource | id | Notes |
-| -------- | -- | ----- |
-| Patient | `repro-patient` | Synthetic |
-| Organization | `repro-lab` | Synthetic |
-| ServiceRequest | `repro-sr-1`, `repro-sr-2` | One order with two tests |
-| Task | `repro-group` | `code` = `urn:repro:task-kind#order-group`. It has **no `focus`** |
-| Task | `repro-item-1`, `repro-item-2` | `code` = `urn:repro:task-kind#order-item`. `partOf` = `repro-group`. `focus` = `repro-sr-1` / `repro-sr-2` |
-| Consent | `repro-consent` | `provision.data.reference` = `ServiceRequest/repro-sr-1` |
+| Resource | Name | id | Notes |
+| -------- | ---- | -- | ----- |
+| Patient | Patient | `a96ecb55-85fe-57bd-a36c-230ca942972c` | Synthetic |
+| Organization | Organization | `460f843d-4247-5e8b-ae97-796ce6862792` | Synthetic |
+| ServiceRequest | ServiceRequest 1 | `7b6e3b88-0295-505e-a988-b606b2884e61` | One order with two tests |
+| ServiceRequest | ServiceRequest 2 | `b45fab7a-000e-54b2-b588-751982aea80b` | |
+| Task | group Task | `f28d25ba-89ef-598b-854f-392130e61878` | `code` = `urn:repro:task-kind#order-group`. It has **no `focus`** |
+| Task | item Task 1 | `c8b75c39-fd71-55dc-98e9-f547df8e3fbe` | `code` = `urn:repro:task-kind#order-item`. `partOf` = group Task. `focus` = ServiceRequest 1 |
+| Task | item Task 2 | `c58921f6-4b6d-54e2-8311-02b61f50c27c` | `code` = `urn:repro:task-kind#order-item`. `partOf` = group Task. `focus` = ServiceRequest 2 |
+| Consent | Consent | `1dc12247-8d4e-5bee-ae1a-932886af4b44` | `provision.data` = ServiceRequest 1 |
 
 The chain is: group Task ← item Task (`partOf`) → ServiceRequest (`focus`) ← Consent (`provision.data`).
 
@@ -34,7 +37,7 @@ The chain is: group Task ← item Task (`partOf`) → ServiceRequest (`focus`) �
 | Group | Query | Expected | Required |
 | ----- | ----- | -------- | -------- |
 | 1. Test data | `POST [base]` with the transaction, then read each resource | 200 | yes |
-| 2. Control | **C**: `Task?part-of=Task/repro-group&_include=Task:part-of&_include=Task:focus&_revinclude:iterate=Consent:data:ServiceRequest` | 6 resources, with the Consent | yes |
+| 2. Control | **C**: `Task?part-of=Task/f28d25ba-89ef-598b-854f-392130e61878&_include=Task:part-of&_include=Task:focus&_revinclude:iterate=Consent:data:ServiceRequest` | 6 resources, with the Consent | yes |
 | 3. Without `:iterate` | **A**: `Task?code=…order-group&_revinclude=Task:part-of&_include=Task:focus&_revinclude:iterate=Consent:data:ServiceRequest` | 3 resources: group Task, 2 item Tasks | yes |
 | | **E**: `Task?code=…order-group&_revinclude=Task:part-of&_include:iterate=Task:focus&_revinclude=Consent:data:ServiceRequest` | 5 resources, no Consent | yes |
 | 4. Several `:iterate` | **B**: `Task?code=…order-group&_revinclude=Task:part-of&_include:iterate=Task:focus&_revinclude:iterate=Consent:data:ServiceRequest` | 6 resources, with the Consent | yes |
@@ -53,15 +56,14 @@ The chain is: group Task ← item Task (`partOf`) → ServiceRequest (`focus`) �
 
 ## Results
 
-Run with this test kit on 2026-12-01 (HAPI FHIR, Aidbox) and 2026-12-16 (WSO2,
-Microsoft, Spark, Blaze). The number in brackets is how many resources the server
+Run with this test kit on 2026-12-16. The number in brackets is how many resources the server
 returned. **error** means the server did not return a searchset.
 
 | Server | C | A | E | B | D |
 | ------ | - | - | - | - | - |
 | HAPI FHIR 8.6.0 (`v8.6.0-1`) | pass (6) | **fail (6)** | pass (5) | **fail (5, no Consent)** | **fail (5)** |
 | HAPI FHIR 9.0.0 (`v9.0.0-1`) | pass (6) | pass (3) | pass (5) | **fail (5, no Consent)** | **fail (5)** |
-| Aidbox 2609.5, `BOX_FHIR_SEARCH_INCLUDE_CONFORMANT=true` | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
+| Aidbox 2610.6, `BOX_FHIR_SEARCH_INCLUDE_CONFORMANT=true` | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
 | WSO2 FHIR Server 2.3.0 (`v2.3.0`) | **fail (7, no Consent)** | **fail (5)** | **fail (3)** | **fail (3)** | **fail (3)** |
 | Microsoft FHIR Server 5.3.34 | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
 | Spark 3.3.0 (`v3.3.0-r4`) | **error: HTTP 500** | **error: HTTP 500** | **error: HTTP 500** | **error: HTTP 500** | **error: HTTP 500** |
@@ -206,17 +208,25 @@ bundle exec inferno start   # http://localhost:4567
 Create a session without a preset and enter:
 
 - **FHIR Server Base URL**
-- **Authorization header** (optional), for example `Basic cm9vdDpzZWNyZXQ=` or
+- **Authorization header** (optional), for example `Basic <credentials>` or
   `Bearer <token>`
 - **Load test data**: *No* if the data is already on the server
 
 ## Clean up the test data
 
 ```sh
-for r in Consent/repro-consent Task/repro-item-1 Task/repro-item-2 Task/repro-group \
-         ServiceRequest/repro-sr-1 ServiceRequest/repro-sr-2 Organization/repro-lab Patient/repro-patient; do
+for r in Consent/1dc12247-8d4e-5bee-ae1a-932886af4b44 \
+         Task/c8b75c39-fd71-55dc-98e9-f547df8e3fbe Task/c58921f6-4b6d-54e2-8311-02b61f50c27c \
+         Task/f28d25ba-89ef-598b-854f-392130e61878 \
+         ServiceRequest/7b6e3b88-0295-505e-a988-b606b2884e61 ServiceRequest/b45fab7a-000e-54b2-b588-751982aea80b \
+         Organization/460f843d-4247-5e8b-ae97-796ce6862792 Patient/a96ecb55-85fe-57bd-a36c-230ca942972c; do
   curl -s -X DELETE "$BASE/$r"; done
 ```
+
+Before 2026-12-16 the test data used the ids `repro-patient`, `repro-lab`,
+`repro-sr-1`, `repro-sr-2`, `repro-group`, `repro-item-1`, `repro-item-2` and
+`repro-consent`. Delete those from a server that keeps its data, or the
+searches find two copies.
 
 ## Development
 
