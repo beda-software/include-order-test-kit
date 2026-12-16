@@ -62,5 +62,22 @@ services:
       file: docker-compose.servers.yml
       service: aidbox_db
 
+  # WSO2 FHIR Server (R4) with its own PostgreSQL. No authentication.
+  #   Inside the compose network: http://wso2:9090/fhir/r4
+  #   From the host:              http://localhost:9090/fhir/r4
+  # Set WSO2_TAG to test another version.
+  wso2:
+    extends:
+      file: docker-compose.servers.yml
+      service: wso2
+    depends_on:
+      wso2_db:
+        condition: service_healthy
+  wso2_db:
+    extends:
+      file: docker-compose.servers.yml
+      service: wso2_db
+
 volumes:
   aidbox_db_data: {}
+  wso2_db_data: {}

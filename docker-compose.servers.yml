@@ -69,5 +69,37 @@ services:
       retries: 90
       start_period: 30s
 
+  wso2_db:
+    image: postgres:18-alpine
+    volumes:
+      # From PostgreSQL 18 the data lives under /var/lib/postgresql/18/docker,
+      # so mount the parent directory.
+      - wso2_db_data:/var/lib/postgresql
+    environment:
+      POSTGRES_USER: fhir
+      POSTGRES_PASSWORD: fhir
+      POSTGRES_DB: fhirdb
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U fhir -d fhirdb]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  wso2:
+    image: ghcr.io/wso2/fhir-server:${WSO2_TAG:-v2.3.0}
+    depends_on:
+      wso2_db:
+        condition: service_healthy
+    ports:
+      - "9090:9090"
+    environment:
+      DATABASE_URL: postgres://fhir:fhir@wso2_db:5432/fhirdb?sslmode=disable
+      FHIR_CREATE_TABLES: 'true'
+      SERVER_PORT: '9090'
+      BASE_URL: http://localhost:9090/fhir/r4
+      LOG_LEVEL: info
+    restart: on-failure
+
 volumes:
   aidbox_db_data: {}
+  wso2_db_data: {}

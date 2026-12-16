@@ -8,8 +8,8 @@ It uses only base FHIR R4 resources and search parameters: `Task` `code`,
 `Task` `part-of`, `Task` `focus` and `Consent` `data`. It does not use a
 profile, an extension or an IG.
 
-The Docker Compose file also starts **HAPI FHIR** and **Aidbox**, and the test
-kit has a preset for each.
+The Docker Compose file also starts **HAPI FHIR**, **Aidbox** and the
+**WSO2 FHIR Server**, and the test kit has a preset for each.
 
 ## The test data
 
@@ -52,13 +52,14 @@ The chain is: group Task ← item Task (`partOf`) → ServiceRequest (`focus`) �
 
 ## Results
 
-Run with this test kit on 2026-12-01.
+Run with this test kit on 2026-12-01 (HAPI FHIR, Aidbox) and 2026-12-16 (WSO2).
 
 | Server | C | A | E | B | D |
 | ------ | - | - | - | - | - |
 | HAPI FHIR 8.6.0 (`v8.6.0-1`) | pass (6) | **fail (6)** | pass (5) | **fail (5, no Consent)** | **fail (5)** |
 | HAPI FHIR 9.0.0 (`v9.0.0-1`) | pass (6) | pass (3) | pass (5) | **fail (5, no Consent)** | **fail (5)** |
 | Aidbox 2609.5, `BOX_FHIR_SEARCH_INCLUDE_CONFORMANT=true` | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
+| WSO2 FHIR Server 2.3.0 (`v2.3.0`) | **fail (7, no Consent)** | **fail (5)** | **fail (3)** | **fail (3)** | **fail (3)** |
 
 - HAPI FHIR 8.6.0 applies `_include` to the resources that `_revinclude` added
   (query A). HAPI FHIR 9.0.0 follows the FHIR rule.
@@ -67,12 +68,21 @@ Run with this test kit on 2026-12-01.
 - Aidbox repeats all `:iterate` parameters until it finds nothing new, so
   query B is enough to fix query A there. A query that must work on both servers
   should match the item Tasks directly, like query C.
+- WSO2 FHIR Server 2.3.0 does not read the value of `_include` or
+  `_revinclude`: each one adds every resource that the matches reference (or
+  that references the matches), one step deep. `_include=Task:focus` works like
+  `_include=*`, so query C also returns the Patient and the Organization, and
+  query A returns the group Task's Patient and Organization (not the
+  ServiceRequests, as on HAPI FHIR 8.6.0). WSO2 ignores every `_include` or
+  `_revinclude` with `:iterate`, so the Consent is never found. WSO2 documents
+  both limits in its
+  [search docs](https://wso2.github.io/fhir-server/docs/api/search-joins/).
 
 ## Run with Docker
 
 ```sh
 ./setup.sh                # pull images, build Inferno, migrate the database
-docker compose up -d      # Inferno, HAPI FHIR, Aidbox
+docker compose up -d      # Inferno, HAPI FHIR, Aidbox, WSO2 FHIR Server
 ```
 
 | Service | From the host | From Inferno (inside compose) |
@@ -80,9 +90,11 @@ docker compose up -d      # Inferno, HAPI FHIR, Aidbox
 | Inferno | http://localhost | |
 | HAPI FHIR | http://localhost:8090/fhir | http://hapi:8080/fhir |
 | Aidbox | http://localhost:8888/fhir (`root:secret`) | http://aidbox:8080/fhir |
+| WSO2 FHIR Server | http://localhost:9090/fhir/r4 | http://wso2:9090/fhir/r4 |
 
 Open http://localhost, choose the test suite, then choose the
-**HAPI FHIR (docker compose)** or **Aidbox (docker compose)** preset and run it.
+**HAPI FHIR (docker compose)**, **Aidbox (docker compose)** or
+**WSO2 FHIR Server (docker compose)** preset and run it.
 
 ### Aidbox license
 
@@ -99,13 +111,15 @@ Aidbox needs a license. Use one of these:
 | `HAPI_TAG` | `v9.0.0-1` | `hapiproject/hapi` image tag, for example `HAPI_TAG=v8.6.0-1` |
 | `AIDBOX_TAG` | `stable` | `healthsamurai/aidboxone` image tag |
 | `AIDBOX_INCLUDE_CONFORMANT` | `true` | Aidbox `BOX_FHIR_SEARCH_INCLUDE_CONFORMANT` |
+| `WSO2_TAG` | `v2.3.0` | `ghcr.io/wso2/fhir-server` image tag |
 
 ```sh
 HAPI_TAG=v8.6.0-1 docker compose up -d hapi
 ```
 
 HAPI uses an in-memory database, so it loses the data when it restarts. The
-suite loads the data again on each run.
+suite loads the data again on each run. WSO2 FHIR Server has no
+authentication; it keeps its data in its own PostgreSQL volume.
 
 ## Run without Docker for Inferno
 
