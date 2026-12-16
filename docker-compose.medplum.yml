@@ -1,0 +1,79 @@
+# Medplum (R4) with its own PostgreSQL and Valkey (Redis). Medplum always
+# requires authentication: create a client with scripts/setup_medplum.rb.
+#   From the host:             http://localhost:8103/fhir/R4
+#   From Inferno (in compose): http://medplum:8103/fhir/R4
+# Set MEDPLUM_TAG to test another version.
+#
+# Usage:
+#   docker compose -f docker-compose.medplum.yml up -d                          # alone
+#   docker compose -f docker-compose.yml -f docker-compose.medplum.yml up -d    # with Inferno
+services:
+  medplum_db:
+    image: postgres:16
+    volumes:
+      - medplum_db_data:/var/lib/postgresql/data
+    command:
+      - postgres
+      - -c
+      - statement_timeout=60000
+      - -c
+      - default_transaction_isolation=REPEATABLE READ
+    environment:
+      POSTGRES_USER: medplum
+      POSTGRES_PASSWORD: medplum
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U medplum]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  medplum_redis:
+    image: valkey/valkey:8.1
+    command: valkey-server --requirepass medplum
+    healthcheck:
+      test: [CMD, valkey-cli, -a, medplum, ping]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  medplum:
+    image: medplum/medplum-server:${MEDPLUM_TAG:-5.2.20}
+    depends_on:
+      medplum_db:
+        condition: service_healthy
+      medplum_redis:
+        condition: service_healthy
+    ports:
+      - "8103:8103"
+    command: [env]
+    environment:
+      MEDPLUM_PORT: 8103
+      MEDPLUM_BASE_URL: http://localhost:8103/
+      MEDPLUM_APP_BASE_URL: http://localhost:3000/
+      MEDPLUM_STORAGE_BASE_URL: http://localhost:8103/storage/
+      MEDPLUM_DATABASE_HOST: medplum_db
+      MEDPLUM_DATABASE_PORT: 5432
+      MEDPLUM_DATABASE_DBNAME: medplum
+      MEDPLUM_DATABASE_USERNAME: medplum
+      MEDPLUM_DATABASE_PASSWORD: medplum
+      MEDPLUM_REDIS_HOST: medplum_redis
+      MEDPLUM_REDIS_PORT: 6379
+      MEDPLUM_REDIS_PASSWORD: medplum
+      MEDPLUM_BINARY_STORAGE: file:./binary/
+      MEDPLUM_SUPPORT_EMAIL: '"Medplum" <support@example.com>'
+      MEDPLUM_MAX_JSON_SIZE: 1mb
+      MEDPLUM_MAX_BATCH_SIZE: 50mb
+      MEDPLUM_ALLOWED_ORIGINS: '*'
+      MEDPLUM_INTROSPECTION_ENABLED: 'true'
+      MEDPLUM_SHUTDOWN_TIMEOUT_MILLISECONDS: 30000
+    healthcheck:
+      # The image has no curl or wget.
+      test: [CMD, node, -e, "fetch('http://localhost:8103/healthcheck').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 10s
+      retries: 60
+      start_period: 30s
+    restart: on-failure
+
+volumes:
+  medplum_db_data: {}

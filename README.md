@@ -9,8 +9,8 @@ It uses only base FHIR R4 resources and search parameters: `Task` `code`,
 profile, an extension or an IG.
 
 The test kit comes with Docker Compose files for **HAPI FHIR**, **Aidbox**,
-the **WSO2 FHIR Server**, the **Microsoft FHIR Server**, **Spark** and
-**Blaze**, and a preset for each.
+the **WSO2 FHIR Server**, the **Microsoft FHIR Server**, **Spark**, **Blaze**
+and **Medplum**, and a preset for each.
 
 ## The test data
 
@@ -68,6 +68,7 @@ returned. **error** means the server did not return a searchset.
 | Microsoft FHIR Server 5.3.34 | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
 | Spark 3.3.0 (`v3.3.0-r4`) | **error: HTTP 500** | **error: HTTP 500** | **error: HTTP 500** | **error: HTTP 500** | **error: HTTP 500** |
 | Blaze 1.14.0 | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
+| Medplum 5.2.20 | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
 
 - HAPI FHIR 8.6.0 applies `_include` to the resources that `_revinclude` added
   (query A). HAPI FHIR 9.0.0 follows the FHIR rule.
@@ -105,6 +106,7 @@ compose file, so you start only the servers you want to test:
 | Microsoft FHIR Server | `docker-compose.microsoft.yml` |
 | Spark | `docker-compose.spark.yml` |
 | Blaze | `docker-compose.blaze.yml` |
+| Medplum | `docker-compose.medplum.yml` |
 
 `setup.sh` and `run.sh` take the server names:
 
@@ -128,12 +130,13 @@ docker compose -f docker-compose.yml -f docker-compose.hapi.yml -f docker-compos
 | Microsoft FHIR Server | http://localhost:8091 | http://microsoft:8080 |
 | Spark | http://localhost:5555/fhir | http://spark/fhir |
 | Blaze | http://localhost:8092/fhir | http://blaze:8080/fhir |
+| Medplum | http://localhost:8103/fhir/R4 (see below) | http://medplum:8103/fhir/R4 |
 
 Open http://localhost, choose the test suite, then choose the
 **HAPI FHIR (docker compose)**, **Aidbox (docker compose)**,
 **WSO2 FHIR Server (docker compose)**,
-**Microsoft FHIR Server (docker compose)**, **Spark (docker compose)** or
-**Blaze (docker compose)** preset and run it.
+**Microsoft FHIR Server (docker compose)**, **Spark (docker compose)**,
+**Blaze (docker compose)** or **Medplum (docker compose)** preset and run it.
 
 The Microsoft FHIR Server, Spark and Blaze presets do not load the test data.
 Load it first with `scripts/load_microsoft_data.rb` (see below).
@@ -158,6 +161,7 @@ Aidbox needs a license. Use one of these:
 | `MSSQL_TAG` | `2025-latest` | `mcr.microsoft.com/mssql/server` image tag. It must be SQL Server 2025 or later |
 | `SPARK_TAG` | `v3.3.0-r4` | `sparkfhir/spark` and `sparkfhir/mongo` image tag. Use an R4 tag |
 | `BLAZE_TAG` | `1.14.0` | `samply/blaze` image tag |
+| `MEDPLUM_TAG` | `5.2.20` | `medplum/medplum-server` image tag |
 
 ```sh
 HAPI_TAG=v8.6.0-1 docker compose -f docker-compose.hapi.yml up -d
@@ -190,6 +194,22 @@ script:
 ruby scripts/load_microsoft_data.rb http://localhost:8092/fhir
 ```
 
+### Medplum authentication
+
+Medplum always requires authentication. On first start it creates the admin
+user `admin@example.com` (password `medplum_admin`). `scripts/setup_medplum.rb`
+signs in as that user, creates a client for the test kit (or finds the one it
+created before) and prints the `Authorization` header:
+
+```sh
+ruby scripts/setup_medplum.rb   # default http://localhost:8103
+```
+
+Enter the header in the Inferno session, or set `MEDPLUM_AUTHORIZATION` to it
+before you start Inferno so that the **Medplum (docker compose)** preset fills
+it in. With Inferno in Docker Compose, add it to `.env.production` or pass it
+to `docker compose`. Medplum keeps its data in a PostgreSQL volume.
+
 ## Run without Docker for Inferno
 
 Start only the background services and the servers, then run Inferno from
@@ -198,7 +218,7 @@ source. The presets then use `localhost` URLs from `.env.development`.
 ```sh
 bundle install
 bundle exec inferno services start
-docker compose -f docker-compose.hapi.yml up -d   # and/or aidbox, wso2, microsoft, spark, blaze
+docker compose -f docker-compose.hapi.yml up -d   # and/or aidbox, wso2, microsoft, spark, blaze, medplum
 bundle exec inferno migrate
 bundle exec inferno start   # http://localhost:4567
 ```
