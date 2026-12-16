@@ -1,0 +1,38 @@
+# Spark (Firely / Incendi, R4) with its own MongoDB. No authentication.
+#   From the host:             http://localhost:5555/fhir
+#   From Inferno (in compose): http://spark/fhir
+# Set SPARK_TAG to test another version. The MongoDB image comes with the FHIR
+# R4 example resources already loaded.
+#
+# Usage:
+#   docker compose -f docker-compose.spark.yml up -d                          # alone
+#   docker compose -f docker-compose.yml -f docker-compose.spark.yml up -d    # with Inferno
+services:
+  spark_db:
+    image: sparkfhir/mongo:${SPARK_TAG:-v3.3.0-r4}
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: spark
+    volumes:
+      - spark_db_data:/data/db
+    healthcheck:
+      test: [CMD, mongosh, --quiet, --eval, "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 20s
+
+  spark:
+    image: sparkfhir/spark:${SPARK_TAG:-v3.3.0-r4}
+    depends_on:
+      spark_db:
+        condition: service_healthy
+    ports:
+      - "5555:80"
+    environment:
+      StoreSettings__ConnectionString: mongodb://root:spark@spark_db:27017/spark?authSource=admin
+      SparkSettings__Endpoint: http://localhost:5555/fhir
+    restart: on-failure
+
+volumes:
+  spark_db_data: {}

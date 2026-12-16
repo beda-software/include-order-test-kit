@@ -8,8 +8,8 @@ It uses only base FHIR R4 resources and search parameters: `Task` `code`,
 `Task` `part-of`, `Task` `focus` and `Consent` `data`. It does not use a
 profile, an extension or an IG.
 
-The Docker Compose file also starts **HAPI FHIR**, **Aidbox**, the
-**WSO2 FHIR Server** and the **Microsoft FHIR Server**, and the test kit has a
+The test kit comes with Docker Compose files for **HAPI FHIR**, **Aidbox**,
+the **WSO2 FHIR Server**, the **Microsoft FHIR Server** and **Spark**, and a
 preset for each.
 
 ## The test data
@@ -54,7 +54,8 @@ The chain is: group Task ← item Task (`partOf`) → ServiceRequest (`focus`) �
 ## Results
 
 Run with this test kit on 2026-12-01 (HAPI FHIR, Aidbox) and 2026-12-16 (WSO2,
-Microsoft).
+Microsoft, Spark). The number in brackets is how many resources the server
+returned. **error** means the server did not return a searchset.
 
 | Server | C | A | E | B | D |
 | ------ | - | - | - | - | - |
@@ -63,6 +64,7 @@ Microsoft).
 | Aidbox 2609.5, `BOX_FHIR_SEARCH_INCLUDE_CONFORMANT=true` | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
 | WSO2 FHIR Server 2.3.0 (`v2.3.0`) | **fail (7, no Consent)** | **fail (5)** | **fail (3)** | **fail (3)** | **fail (3)** |
 | Microsoft FHIR Server 5.3.34 | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
+| Spark 3.3.0 (`v3.3.0-r4`) | **error: HTTP 500** | **error: HTTP 500** | **error: HTTP 500** | **error: HTTP 500** | **error: HTTP 500** |
 
 - HAPI FHIR 8.6.0 applies `_include` to the resources that `_revinclude` added
   (query A). HAPI FHIR 9.0.0 follows the FHIR rule.
@@ -80,6 +82,12 @@ Microsoft).
   `_revinclude` with `:iterate`, so the Consent is never found. WSO2 documents
   both limits in its
   [search docs](https://wso2.github.io/fhir-server/docs/api/search-joins/).
+- Spark 3.3.0 returns HTTP 500 for `Consent:data:ServiceRequest` (the form
+  with a target type), and every query uses it. With `Consent:data` instead,
+  Spark returns the expected resources for queries C (6) and A (3), but only 3
+  for E, B and D: it does not apply `_include:iterate` to the resources that
+  `_revinclude` added. Spark also sets no `search.mode`, so the suite could
+  not tell the matches from the included resources.
 
 ## Run with Docker
 
@@ -92,6 +100,7 @@ compose file, so you start only the servers you want to test:
 | Aidbox | `docker-compose.aidbox.yml` |
 | WSO2 FHIR Server | `docker-compose.wso2.yml` |
 | Microsoft FHIR Server | `docker-compose.microsoft.yml` |
+| Spark | `docker-compose.spark.yml` |
 
 `setup.sh` and `run.sh` take the server names:
 
@@ -113,14 +122,16 @@ docker compose -f docker-compose.yml -f docker-compose.hapi.yml -f docker-compos
 | Aidbox | http://localhost:8888/fhir (`root:secret`) | http://aidbox:8080/fhir |
 | WSO2 FHIR Server | http://localhost:9090/fhir/r4 | http://wso2:9090/fhir/r4 |
 | Microsoft FHIR Server | http://localhost:8091 | http://microsoft:8080 |
+| Spark | http://localhost:5555/fhir | http://spark/fhir |
 
 Open http://localhost, choose the test suite, then choose the
 **HAPI FHIR (docker compose)**, **Aidbox (docker compose)**,
-**WSO2 FHIR Server (docker compose)** or
-**Microsoft FHIR Server (docker compose)** preset and run it.
+**WSO2 FHIR Server (docker compose)**,
+**Microsoft FHIR Server (docker compose)** or **Spark (docker compose)**
+preset and run it.
 
-The Microsoft FHIR Server preset does not load the test data. Load it first
-with `scripts/load_microsoft_data.rb` (see below).
+The Microsoft FHIR Server and Spark presets do not load the test data. Load it
+first with `scripts/load_microsoft_data.rb` (see below).
 
 ### Aidbox license
 
@@ -140,6 +151,7 @@ Aidbox needs a license. Use one of these:
 | `WSO2_TAG` | `v2.3.0` | `ghcr.io/wso2/fhir-server` image tag |
 | `MICROSOFT_TAG` | `5.3.34` | `mcr.microsoft.com/healthcareapis/r4-fhir-server` image tag |
 | `MSSQL_TAG` | `2025-latest` | `mcr.microsoft.com/mssql/server` image tag. It must be SQL Server 2025 or later |
+| `SPARK_TAG` | `v3.3.0-r4` | `sparkfhir/spark` and `sparkfhir/mongo` image tag. Use an R4 tag |
 
 ```sh
 HAPI_TAG=v8.6.0-1 docker compose -f docker-compose.hapi.yml up -d
@@ -158,6 +170,13 @@ with the script before you run the suite:
 ruby scripts/load_microsoft_data.rb   # default http://localhost:8091
 ```
 
+Spark keeps its data in a MongoDB volume; its MongoDB image also comes with the
+FHIR R4 example resources. Load the test data with the same script:
+
+```sh
+ruby scripts/load_microsoft_data.rb http://localhost:5555/fhir
+```
+
 ## Run without Docker for Inferno
 
 Start only the background services and the servers, then run Inferno from
@@ -166,7 +185,7 @@ source. The presets then use `localhost` URLs from `.env.development`.
 ```sh
 bundle install
 bundle exec inferno services start
-docker compose -f docker-compose.hapi.yml up -d   # and/or aidbox, wso2, microsoft
+docker compose -f docker-compose.hapi.yml up -d   # and/or aidbox, wso2, microsoft, spark
 bundle exec inferno migrate
 bundle exec inferno start   # http://localhost:4567
 ```

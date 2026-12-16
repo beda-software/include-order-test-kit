@@ -3,7 +3,7 @@
 #   docker compose -f docker-compose.yml -f docker-compose.hapi.yml up -d
 #
 # Server files: docker-compose.hapi.yml, docker-compose.aidbox.yml,
-# docker-compose.wso2.yml, docker-compose.microsoft.yml.
+# docker-compose.wso2.yml, docker-compose.microsoft.yml, docker-compose.spark.yml.
 services:
   # ---------------------------------------------------------------- Inferno
   inferno:
