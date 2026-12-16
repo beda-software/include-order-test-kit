@@ -1,0 +1,21 @@
+# Blaze (Samply, R4) with its embedded storage. No authentication.
+#   From the host:             http://localhost:8092/fhir
+#   From Inferno (in compose): http://blaze:8080/fhir
+# Set BLAZE_TAG to test another version.
+#
+# Usage:
+#   docker compose -f docker-compose.blaze.yml up -d                          # alone
+#   docker compose -f docker-compose.yml -f docker-compose.blaze.yml up -d    # with Inferno
+services:
+  blaze:
+    image: samply/blaze:${BLAZE_TAG:-1.14.0}
+    ports:
+      - "8092:8080"
+    environment:
+      BASE_URL: http://localhost:8092
+      JAVA_TOOL_OPTIONS: -Xmx2g
+    volumes:
+      - blaze_data:/app/data
+
+volumes:
+  blaze_data: {}

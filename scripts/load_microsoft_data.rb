@@ -36,7 +36,7 @@ replace_references = lambda do |node|
 end
 bundle['entry'].each { |entry| replace_references.call(entry['resource']) }
 
-uri = URI("#{base_url}/")
+uri = URI(base_url)
 response = Net::HTTP.post(uri, JSON.generate(bundle),
                           'Content-Type' => 'application/fhir+json',
                           'Accept' => 'application/fhir+json')
