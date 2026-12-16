@@ -1,0 +1,23 @@
+# Helios FHIR Server (R4) with SQLite storage in a volume. No authentication.
+#   From the host:             http://localhost:8095
+#   From Inferno (in compose): http://hfs:8080
+# Set HFS_TAG to test another version.
+#
+# Usage:
+#   docker compose -f docker-compose.hfs.yml up -d                          # alone
+#   docker compose -f docker-compose.yml -f docker-compose.hfs.yml up -d    # with Inferno
+services:
+  hfs:
+    image: ghcr.io/heliossoftware/hfs:${HFS_TAG:-0.2.13}
+    ports:
+      - "8095:8080"
+    environment:
+      HFS_DEFAULT_FHIR_VERSION: R4
+      HFS_DATABASE_URL: /data/fhir.db
+      HFS_BASE_URL: http://localhost:8095
+      HFS_LOG_LEVEL: info
+    volumes:
+      - hfs_data:/data
+
+volumes:
+  hfs_data: {}

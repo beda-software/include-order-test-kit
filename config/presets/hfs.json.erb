@@ -1,0 +1,25 @@
+{
+  "id": "include_order_hfs",
+  "title": "Helios FHIR Server (docker compose)",
+  "test_suite_id": "include_order",
+  "inputs": [
+    {
+      "name": "url",
+      "type": "text",
+      "title": "FHIR Server Base URL",
+      "value": "<%= ENV.fetch('HFS_FHIR_URL', 'http://hfs:8080') %>"
+    },
+    {
+      "name": "authorization_header",
+      "type": "text",
+      "title": "Authorization header",
+      "value": ""
+    },
+    {
+      "name": "load_test_data",
+      "type": "radio",
+      "title": "Load test data",
+      "value": "true"
+    }
+  ]
+}
