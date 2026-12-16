@@ -10,8 +10,8 @@ profile, an extension or an IG.
 
 The test kit comes with Docker Compose files for **HAPI FHIR**, **Aidbox**,
 the **WSO2 FHIR Server**, the **Microsoft FHIR Server**, **Spark**, **Blaze**,
-**Medplum**, the **icanbwell FHIR server** and the **Helios FHIR Server**, and a
-preset for each.
+**Medplum**, the **icanbwell FHIR server**, the **Helios FHIR Server** and the
+**LinuxForHealth FHIR Server**, and a preset for each.
 
 ## The test data
 
@@ -73,6 +73,7 @@ means the searchset had a `next` link, so the suite did not check it.
 | Medplum 5.2.20 | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
 | icanbwell FHIR server 6.9.141 | **fail: next page** | **fail: next page** | **fail: next page** | **fail: next page** | **fail: next page** |
 | Helios FHIR Server 0.2.13 | pass (6) | pass (3) | pass (5) | pass (6) | pass (7) |
+| LinuxForHealth FHIR Server 5.1.1 | pass (6) | pass (3) | **error: HTTP 400** | **error: HTTP 400** | **error: HTTP 400** |
 
 - HAPI FHIR 8.6.0 applies `_include` to the resources that `_revinclude` added
   (query A). HAPI FHIR 9.0.0 follows the FHIR rule.
@@ -101,6 +102,12 @@ means the searchset had a `next` link, so the suite did not check it.
   query C, 1 for the others), with no `search.mode`. Its CapabilityStatement
   lists no `searchInclude` or `searchRevInclude`. It also adds a `next` link to
   every searchset.
+- The LinuxForHealth FHIR Server 5.1.1 rejects `Consent:data:ServiceRequest`
+  with HTTP 400 when ServiceRequest is not the searched type (query E) or
+  comes only from an `_include:iterate` (queries B and D). In query C the
+  ServiceRequests come from a plain `_include`, so the same
+  `_revinclude:iterate` works. Query B without the Consent parameter returns
+  the expected 5 resources. Its last release is from December 2022.
 
 ## Run with Docker
 
@@ -118,6 +125,7 @@ compose file, so you start only the servers you want to test:
 | Medplum | `docker-compose.medplum.yml` |
 | icanbwell FHIR server | `docker-compose.icanbwell.yml` |
 | Helios FHIR Server | `docker-compose.hfs.yml` |
+| LinuxForHealth FHIR Server | `docker-compose.linuxforhealth.yml` |
 
 `setup.sh` and `run.sh` take the server names:
 
@@ -144,14 +152,16 @@ docker compose -f docker-compose.yml -f docker-compose.hapi.yml -f docker-compos
 | Medplum | http://localhost:8103/fhir/R4 (see below) | http://medplum:8103/fhir/R4 |
 | icanbwell FHIR server | http://localhost:3000/4_0_0 (see below) | http://icanbwell:3000/4_0_0 |
 | Helios FHIR Server | http://localhost:8095 | http://hfs:8080 |
+| LinuxForHealth FHIR Server | http://localhost:9080/fhir-server/api/v4 (`fhiruser:change-password`) | http://linuxforhealth:9080/fhir-server/api/v4 |
 
 Open http://localhost, choose the test suite, then choose the
 **HAPI FHIR (docker compose)**, **Aidbox (docker compose)**,
 **WSO2 FHIR Server (docker compose)**,
 **Microsoft FHIR Server (docker compose)**, **Spark (docker compose)**,
 **Blaze (docker compose)**, **Medplum (docker compose)**,
-**icanbwell FHIR server (docker compose)** or
-**Helios FHIR Server (docker compose)** preset and run it.
+**icanbwell FHIR server (docker compose)**,
+**Helios FHIR Server (docker compose)** or
+**LinuxForHealth FHIR Server (docker compose)** preset and run it.
 
 The Microsoft FHIR Server, Spark and Blaze presets do not load the test data.
 Load it first with `scripts/load_microsoft_data.rb` (see below).
@@ -179,6 +189,7 @@ Aidbox needs a license. Use one of these:
 | `MEDPLUM_TAG` | `5.2.20` | `medplum/medplum-server` image tag |
 | `ICANBWELL_TAG` | `6.9.141` | `imranq2/node-fhir-server-mongo` image tag (the image the project publishes) |
 | `HFS_TAG` | `0.2.13` | `ghcr.io/heliossoftware/hfs` image tag |
+| `LINUXFORHEALTH_TAG` | `5.1.1` | `ghcr.io/linuxforhealth/fhir-server` image tag |
 
 ```sh
 HAPI_TAG=v8.6.0-1 docker compose -f docker-compose.hapi.yml up -d
@@ -189,6 +200,13 @@ suite loads the data again on each run. WSO2 FHIR Server has no
 authentication; it keeps its data in its own PostgreSQL volume. The Helios FHIR
 Server has no authentication either; it keeps its data in a SQLite file in a
 Docker volume.
+
+The LinuxForHealth FHIR Server image serves only HTTPS, with a self-signed
+certificate that Inferno does not accept. The compose file adds plain HTTP on
+port 9080 with `config/linuxforhealth/http-endpoint.xml`. The server keeps its
+data in an embedded Derby database inside the container, so it loses the data
+when the container is recreated; the preset loads it again. Its image is amd64
+only, so on Apple silicon it runs under emulation.
 
 Microsoft FHIR Server runs with security disabled and keeps its data in a SQL
 Server 2025 volume. Its images are amd64 only, so on Apple silicon they run
@@ -256,7 +274,7 @@ source. The presets then use `localhost` URLs from `.env.development`.
 ```sh
 bundle install
 bundle exec inferno services start
-docker compose -f docker-compose.hapi.yml up -d   # and/or aidbox, wso2, microsoft, spark, blaze, medplum, icanbwell, hfs
+docker compose -f docker-compose.hapi.yml up -d   # and/or aidbox, wso2, microsoft, spark, blaze, medplum, icanbwell, hfs, linuxforhealth
 bundle exec inferno migrate
 bundle exec inferno start   # http://localhost:4567
 ```

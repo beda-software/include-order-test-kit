@@ -1,0 +1,24 @@
+# LinuxForHealth FHIR Server (formerly IBM FHIR Server, R4) with its embedded
+# Derby database. Basic auth: fhiruser:change-password.
+#   From the host:             http://localhost:9080/fhir-server/api/v4
+#   From Inferno (in compose): http://linuxforhealth:9080/fhir-server/api/v4
+# The image serves only HTTPS with a self-signed certificate, which Inferno
+# does not accept; config/linuxforhealth/http-endpoint.xml adds plain HTTP.
+# Set LINUXFORHEALTH_TAG to test another version. The image is amd64 only; on
+# Apple silicon it runs under emulation.
+#
+# Usage:
+#   docker compose -f docker-compose.linuxforhealth.yml up -d                          # alone
+#   docker compose -f docker-compose.yml -f docker-compose.linuxforhealth.yml up -d    # with Inferno
+services:
+  linuxforhealth:
+    image: ghcr.io/linuxforhealth/fhir-server:${LINUXFORHEALTH_TAG:-5.1.1}
+    platform: linux/amd64
+    ports:
+      - "9080:9080"
+      - "9443:9443"
+    environment:
+      # Create the embedded Derby database on first start.
+      BOOTSTRAP_DB: 'true'
+    volumes:
+      - ./config/linuxforhealth/http-endpoint.xml:/opt/ol/wlp/usr/servers/defaultServer/configDropins/overrides/http-endpoint.xml:ro
