@@ -58,8 +58,17 @@ The chain is: group Task ← item Task (`partOf`) → ServiceRequest (`focus`) �
 ## Results
 
 Run with this test kit on 2026-12-16. The number in brackets is how many resources the server
-returned. **error** means the server did not return a searchset. **next page**
-means the searchset had a `next` link, so the suite did not check it.
+returned, followed by the types of the expected resources it left out (**no**)
+or of the resources it should not have returned (**extra**). **error** means
+the server did not return a searchset. **next page** means the searchset had a
+`next` link, so the suite did not check it. **not run** means the server did
+not start or the suite stopped before the query.
+
+The **Inferno** GitHub workflow runs the suite against every server here and
+writes this table: start it under Actions → Inferno → Run workflow. A server
+name links to its job log in the latest run. Aidbox runs only when the
+`AIDBOX_LICENSE` repository secret holds an Aidbox license; otherwise its row
+keeps its earlier results.
 
 | Server | C | A | E | B | D |
 | ------ | - | - | - | - | - |

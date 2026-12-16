@@ -1,0 +1,199 @@
+name: Inferno
+
+# Runs the include_order suite in CLI mode against every FHIR server in this
+# repository, then writes the results to the README results table, links each
+# server there to the log of its job in this run, and commits the README. Start
+# it from the Actions tab.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  # One job per server, all in parallel. A job fails when the server fails the
+  # suite. Each job name is "inferno (<name>)"; the readme job writes the
+  # results to the README results row whose server starts with <name>.
+  inferno:
+    name: inferno (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: HAPI FHIR 8.6.0
+            server: hapi
+            hapi_tag: v8.6.0-1
+            wait: http://localhost:8090/fhir/metadata
+          - name: HAPI FHIR 9.0.0
+            server: hapi
+            hapi_tag: v9.0.0-1
+            wait: http://localhost:8090/fhir/metadata
+          - name: Aidbox
+            server: aidbox
+            wait: http://localhost:8888/health
+          - name: WSO2 FHIR Server
+            server: wso2
+            wait: http://localhost:9090/fhir/r4/metadata
+          - name: Microsoft FHIR Server
+            server: microsoft
+            wait: http://localhost:8091/metadata
+            load: http://localhost:8091
+          - name: Spark
+            server: spark
+            wait: http://localhost:5555/fhir/metadata
+            load: http://localhost:5555/fhir
+          - name: Blaze
+            server: blaze
+            wait: http://localhost:8092/fhir/metadata
+            load: http://localhost:8092/fhir
+          - name: Medplum
+            server: medplum
+            wait: http://localhost:8103/healthcheck
+            setup: medplum
+          - name: icanbwell FHIR server
+            server: icanbwell
+            wait: http://localhost:3000/health http://localhost:8094/realms/fhir/.well-known/openid-configuration
+            setup: icanbwell
+          - name: Helios FHIR Server
+            server: hfs
+            wait: http://localhost:8095/metadata
+          - name: LinuxForHealth FHIR Server
+            server: linuxforhealth
+            wait: http://localhost:9080/fhir-server/api/v4/metadata
+            wait_auth: fhiruser:change-password
+    env:
+      HAPI_TAG: ${{ matrix.hapi_tag }}
+      COMPOSE_FILE: docker-compose.${{ matrix.server }}.yml
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Aidbox license
+        id: license
+        if: matrix.server == 'aidbox'
+        env:
+          AIDBOX_LICENSE: ${{ secrets.AIDBOX_LICENSE }}
+        run: |
+          if [ -z "$AIDBOX_LICENSE" ]; then
+            echo "::notice::Skipping Aidbox: set the AIDBOX_LICENSE repository secret to test it."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "AIDBOX_LICENSE=$AIDBOX_LICENSE" > .env.aidbox
+          fi
+
+      - name: Start the FHIR server
+        if: steps.license.outputs.skip != 'true'
+        run: |
+          mkdir results
+          echo "${{ matrix.name }}" > results/name.txt
+          docker compose up -d
+
+      - name: Set up Ruby
+        if: steps.license.outputs.skip != 'true'
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - name: Migrate the Inferno database
+        if: steps.license.outputs.skip != 'true'
+        run: bundle exec inferno migrate
+
+      - name: Wait for the FHIR server
+        if: steps.license.outputs.skip != 'true'
+        env:
+          WAIT_URLS: ${{ matrix.wait }}
+          WAIT_AUTH: ${{ matrix.wait_auth }}
+        run: |
+          for url in $WAIT_URLS; do
+            echo "Waiting for $url"
+            for i in $(seq 1 120); do
+              code=$(curl -s -o /dev/null -w '%{http_code}' ${WAIT_AUTH:+-u "$WAIT_AUTH"} "$url" || true)
+              [ "$code" = 200 ] && echo "Ready after $((i * 5))s" && break
+              [ "$i" = 120 ] && { echo "::error::$url did not answer 200 in 10 minutes (last: $code)"; exit 1; }
+              sleep 5
+            done
+          done
+
+      - name: Load the test data (server without working transactions)
+        if: steps.license.outputs.skip != 'true' && matrix.load
+        run: ruby scripts/load_microsoft_data.rb "${{ matrix.load }}"
+
+      - name: Set up Medplum
+        if: matrix.setup == 'medplum'
+        run: |
+          header=$(ruby scripts/setup_medplum.rb | sed -n 's/^Authorization header: //p')
+          echo "::add-mask::$header"
+          echo "MEDPLUM_AUTHORIZATION=$header" >> "$GITHUB_ENV"
+
+      - name: Set up the icanbwell FHIR server
+        if: matrix.setup == 'icanbwell'
+        run: |
+          header=$(ruby scripts/setup_icanbwell.rb | sed -n 's/^Authorization header: //p')
+          echo "::add-mask::$header"
+          echo "ICANBWELL_AUTHORIZATION=$header" >> "$GITHUB_ENV"
+
+      - name: Run the Inferno tests
+        if: steps.license.outputs.skip != 'true'
+        # Fails unless every test passes or is omitted.
+        run: |
+          bundle exec inferno execute --suite include_order --preset-id "include_order_${{ matrix.server }}" \
+            --outputter json > results/inferno-results.json
+
+      - name: Results
+        if: always() && hashFiles('results/inferno-results.json') != ''
+        run: |
+          {
+            echo "### ${{ matrix.name }}"
+            echo
+            ruby scripts/update_readme_results.rb cells results/inferno-results.json | sed 's/^/- /'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the results
+        if: always() && steps.license.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: inferno-results-${{ strategy.job-index }}
+          path: results
+
+      - name: Server logs
+        if: failure()
+        run: docker compose logs --tail 200
+
+  readme:
+    name: Write the results to the README
+    needs: inferno
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find the server jobs of this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs" \
+            --jq '.jobs[]' | jq -s '{jobs: .}' > jobs.json
+
+      - name: Download the results
+        uses: actions/download-artifact@v4
+        with:
+          pattern: inferno-results-*
+          path: results
+
+      - name: Update the README
+        run: ruby scripts/update_readme_results.rb update jobs.json results README.md
+
+      - name: Commit the README
+        run: |
+          if git diff --quiet README.md; then
+            echo "The README links are up to date."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Update the README results from Inferno run ${{ github.run_id }}" README.md
+          git pull --rebase origin "${{ github.ref_name }}"
+          git push origin "HEAD:${{ github.ref_name }}"
